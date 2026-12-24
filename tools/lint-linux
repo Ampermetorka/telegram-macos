@@ -491,16 +491,25 @@ def uses_kernel_headers(path):
         return re.search(r"^\s*#\s*include\s*<linux/", handle.read(), re.M) is not None
 
 
-def load_baseline(root):
+def load_baseline(root, *, full_update=False):
     try:
         with open(os.path.join(root, BASELINE), encoding="utf-8") as handle:
             data = json.load(handle)
     except FileNotFoundError:
-        return {}
+        return {}, False
     modules = data.get("modules")
-    if not isinstance(modules, dict) or data.get("total") != sum(len(names) for names in modules.values()):
-        raise ValueError(f"{BASELINE}: \"total\" doesn't match \"modules\"; change it only with --update-baseline")
-    return modules
+    if not isinstance(modules, dict) or any(
+        not isinstance(names, list) or not all(isinstance(name, str) for name in names) or len(set(names)) != len(names)
+        for names in modules.values()
+    ):
+        raise ValueError(f"{BASELINE}: expected a list of distinct module names per package")
+    total = data.get("total")
+    count = sum(len(names) for names in modules.values())
+    if type(total) is not int or total < 0 or total > count:
+        raise ValueError(f'{BASELINE}: "total" does not match the module lists; check for missing entries')
+    if total < count and not full_update:
+        raise ValueError(f'{BASELINE}: "total" is {total} but the lists contain {count} modules; run python3 -B {TOOL} --update-baseline')
+    return modules, total < count
 
 
 def load_allowed(root):
@@ -555,7 +564,7 @@ def main(argv):
     root = os.path.realpath(args.root)
     started = time.time()
     try:
-        recorded = load_baseline(root)
+        recorded, recount = load_baseline(root, full_update=args.update_baseline and not args.ci and not args.names)
         mac, libraries = load_allowed(root)
         toolchain = Toolchain(args.arch)
         graph = Graph(root, args.cache, os.path.realpath(args.engine) if args.engine else None, mac, libraries)
@@ -587,7 +596,10 @@ def main(argv):
     for (package, name), key in known.items():
         if not graph.modules[key].mac:
             totals.setdefault(package, set()).add(name)
-    if args.update_baseline:
+    if recount and any((package, name) not in known for package, names in recorded.items() for name in names):
+        print(f"error: cannot recount {BASELINE} because a recorded module is missing", file=sys.stderr)
+        return 1
+    if args.update_baseline and not (recount and failed):
         modules = {}
         for package, name in kept:
             modules.setdefault(package, set()).add(name)

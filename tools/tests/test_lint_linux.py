@@ -296,6 +296,48 @@ let package = Package(name: portableOnly ? "Portable" : "Mac")
         self.write(lint.BASELINE, json.dumps({"total": 5, "modules": {"Base": ["Base"]}}))
         self.assertEqual(self.run_lint("--ci")[0], 2)
 
+    def test_only_a_full_update_can_recount_merged_module_lists(self):
+        self.two_packages()
+        merged = {"total": 1, "modules": {"Base": ["Base"], "Feature": ["Feature"]}}
+        self.write(lint.BASELINE, json.dumps(merged))
+        for args in [(), ("--ci",), ("--ci", "--update-baseline"), ("Base", "--update-baseline")]:
+            self.assertEqual(self.run_lint(*args)[0], 2)
+            self.assertEqual(self.recorded(), merged)
+        code, output = self.run_lint("--update-baseline")
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.recorded()["total"], 2)
+        self.assertEqual(self.recorded()["modules"], merged["modules"])
+        self.assertEqual(self.run_lint("--ci")[0], 0)
+
+    def test_recount_never_loses_a_recorded_module(self):
+        self.package("Base", [target("Base")])
+        self.package("Feature", [target("Feature", product("Gone", "Gone"))])
+        for count, name in [(1, "Feature"), (1, "Gone"), (3, "Feature")]:
+            with self.subTest(count=count, name=name):
+                merged = {"total": count, "modules": {"Base": ["Base"], "Feature": [name]}}
+                self.write(lint.BASELINE, json.dumps(merged))
+                self.assertNotEqual(self.run_lint("--update-baseline")[0], 0)
+                self.assertEqual(self.recorded(), merged)
+
+    def test_recount_preserves_modules_skipped_without_the_engine(self):
+        self.test_engine_modules_replace_the_submodules()
+        self.run_lint("--update-baseline", "--engine", os.path.join(self.root, "engine/tree"))
+        original = self.recorded()
+        self.write(lint.BASELINE, json.dumps({**original, "total": 0}))
+        code, output = self.run_lint("--update-baseline")
+        self.assertEqual(code, 0, output)
+        self.assertIn("skipped 1 recorded modules", output)
+        self.assertEqual(self.recorded()["modules"], original["modules"])
+
+    def test_recount_rejects_duplicate_or_malformed_lists(self):
+        self.two_packages()
+        for names in ["Base", ["Base", "Base"], [None]]:
+            with self.subTest(names=names):
+                merged = {"total": 1, "modules": {"Base": names}}
+                self.write(lint.BASELINE, json.dumps(merged))
+                self.assertEqual(self.run_lint("--update-baseline")[0], 2)
+                self.assertEqual(self.recorded(), merged)
+
     def test_reuses_results_until_a_source_changes(self):
         self.two_packages()
         self.run_lint()
