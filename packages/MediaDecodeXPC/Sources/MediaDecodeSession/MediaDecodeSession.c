@@ -449,15 +449,70 @@ bool MDFrameGetLayout(const AVFrame *frame, MDFrameLayout *layout) {
     return layout->alpha || layout->tenBit || layout->packed || frame->format == AV_PIX_FMT_YUV420P || frame->format == AV_PIX_FMT_YUVJ420P;
 }
 
-bool MDFrameWritePlane(const AVFrame *frame, int plane, uint8_t *destination, size_t stride, size_t rows) {
-    MDFrameLayout layout;
-    if (!destination || !MDFrameGetLayout(frame, &layout) || plane < 0 || plane >= layout.planeCount) return false;
+static bool portable_layout(const AVFrame *frame, MDFrameLayout *layout) {
+    if (!MDValidDimensions(frame->width, frame->height)) return false;
+    switch (frame->format) {
+        case AV_PIX_FMT_YUV422P: case AV_PIX_FMT_YUV444P:
+        case AV_PIX_FMT_YUVJ422P: case AV_PIX_FMT_YUVJ444P:
+        case AV_PIX_FMT_YUVA422P: case AV_PIX_FMT_YUVA444P:
+        case AV_PIX_FMT_YUV422P10LE: case AV_PIX_FMT_YUV444P10LE:
+            layout->alpha = frame->format == AV_PIX_FMT_YUVA422P || frame->format == AV_PIX_FMT_YUVA444P;
+            layout->tenBit = frame->format == AV_PIX_FMT_YUV422P10LE || frame->format == AV_PIX_FMT_YUV444P10LE;
+            layout->packed = false;
+            layout->fullRange = frame->color_range == AVCOL_RANGE_JPEG || frame->format == AV_PIX_FMT_YUVJ422P || frame->format == AV_PIX_FMT_YUVJ444P;
+            layout->planeCount = layout->alpha ? 3 : 2;
+            return true;
+        default:
+            return MDFrameGetLayout(frame, layout);
+    }
+}
+
+static unsigned chroma_sample(const uint8_t *line, int x, int bytes) {
+    if (bytes == 1) return line[x];
+    return line[x * 2] | (unsigned)line[x * 2 + 1] << 8;
+}
+
+static bool downsample_chroma(const AVFrame *frame, uint8_t *destination, size_t stride, int bytes, int width, int height, int step) {
+    int columns = step == 2 ? frame->width : width;
+    for (int plane = 1; plane <= 2; plane++) {
+        if (!frame->data[plane] || frame->linesize[plane] < columns * bytes) return false;
+    }
+    for (int row = 0; row < height; row++) {
+        uint8_t *pixels = destination + row * stride;
+        for (int plane = 1; plane <= 2; plane++) {
+            size_t pitch = frame->linesize[plane];
+            const uint8_t *top = frame->data[plane] + 2 * row * pitch;
+            const uint8_t *bottom = 2 * row + 1 < frame->height ? top + pitch : top;
+            for (int column = 0; column < width; column++) {
+                int x = column * step;
+                unsigned sum = chroma_sample(top, x, bytes) + chroma_sample(bottom, x, bytes);
+                unsigned sample;
+                if (step == 2 && x + 1 < columns) {
+                    sum += chroma_sample(top, x + 1, bytes) + chroma_sample(bottom, x + 1, bytes);
+                    sample = (sum + 2) / 4;
+                } else {
+                    sample = (sum + 1) / 2;
+                }
+                int index = column * 2 + plane - 1;
+                if (bytes == 1) pixels[index] = sample;
+                else ((uint16_t *)pixels)[index] = sample << 6;
+            }
+        }
+    }
+    return true;
+}
+
+static bool write_plane(const AVFrame *frame, MDFrameLayout layout, int plane, uint8_t *destination, size_t stride, size_t rows) {
+    if (!destination || plane < 0 || plane >= layout.planeCount) return false;
     int elementBytes = layout.tenBit ? 2 : 1;
     int chromaWidth = (frame->width + 1) / 2;
     int rowBytes = (plane == 1 ? chromaWidth * 2 : frame->width) * elementBytes;
     int height = plane == 1 ? (frame->height + 1) / 2 : frame->height;
     if (stride < (size_t)rowBytes || rows < (size_t)height || (layout.tenBit && (((uintptr_t)destination | stride) & 1))) return false;
     if (plane == 1 && !layout.packed) {
+        const AVPixFmtDescriptor *format = av_pix_fmt_desc_get(frame->format);
+        if (!format) return false;
+        if (format->log2_chroma_h == 0) return downsample_chroma(frame, destination, stride, elementBytes, chromaWidth, height, format->log2_chroma_w == 0 ? 2 : 1);
         if (!frame->data[1] || !frame->data[2] || frame->linesize[1] < chromaWidth * elementBytes || frame->linesize[2] < chromaWidth * elementBytes) return false;
         for (int row = 0; row < height; row++) {
             const uint8_t *cb = frame->data[1] + (size_t)row * frame->linesize[1];
@@ -477,6 +532,7 @@ bool MDFrameWritePlane(const AVFrame *frame, int plane, uint8_t *destination, si
     }
     int source = plane == 2 ? 3 : plane;
     if (!frame->data[source] || frame->linesize[source] < rowBytes) return false;
+    if (layout.tenBit && !layout.packed && (((uintptr_t)frame->data[source] | frame->linesize[source]) & 1)) return false;
     for (int row = 0; row < height; row++) {
         const uint8_t *line = frame->data[source] + (size_t)row * frame->linesize[source];
         if (layout.tenBit && !layout.packed) {
@@ -489,9 +545,15 @@ bool MDFrameWritePlane(const AVFrame *frame, int plane, uint8_t *destination, si
     return true;
 }
 
+bool MDFrameWritePlane(const AVFrame *frame, int plane, uint8_t *destination, size_t stride, size_t rows) {
+    MDFrameLayout layout;
+    return MDFrameGetLayout(frame, &layout) && write_plane(frame, layout, plane, destination, stride, rows);
+}
+
 bool MDSessionCopyPlane(const MDSession *session, int plane, uint8_t *destination, size_t stride, size_t capacity) {
     if (!session || stride == 0) return false;
-    return MDFrameWritePlane(session->outputFrame, plane, destination, stride, capacity / stride);
+    MDFrameLayout layout;
+    return portable_layout(session->outputFrame, &layout) && write_plane(session->outputFrame, layout, plane, destination, stride, capacity / stride);
 }
 
 bool MDSessionCopyAudio(const MDSession *session, uint8_t *destination, size_t capacity) {
@@ -502,7 +564,7 @@ bool MDSessionCopyAudio(const MDSession *session, uint8_t *destination, size_t c
 
 static MDSessionOutput retain_output(MDSession *session, MDSessionFrame *output) {
     MDFrameLayout layout;
-    if (!MDFrameGetLayout(session->frame, &layout)) return MDSessionOutputFailed;
+    if (!portable_layout(session->frame, &layout)) return MDSessionOutputFailed;
     output->layout = layout;
     output->videoRange420 = !layout.alpha && !layout.tenBit && !layout.fullRange;
     av_frame_move_ref(session->outputFrame, session->frame);

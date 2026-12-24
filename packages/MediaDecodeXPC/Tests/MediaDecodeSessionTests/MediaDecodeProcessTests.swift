@@ -143,18 +143,18 @@ final class MediaDecodeProcessTests: XCTestCase {
     func testTransparentAndTenBitPicturesKeepTheirValues() throws {
         let client = client()
         func plane(_ step: Int = 1, _ value: (Int, Int) -> Int) -> [UInt8] { (0 ..< 16 / step).flatMap { y in (0 ..< 16 / step).map { UInt8(value($0, y)) } } }
-        func chroma(_ value: (Int, Int) -> (Int, Int)) -> [UInt8] {
-            (0 ..< 8).flatMap { y in (0 ..< 8).flatMap { x -> [UInt8] in
-                let pair = value(x, y)
-                return [UInt8(pair.0), UInt8(pair.1)]
-            } }
-        }
+        func chroma(_ value: (Int, Int) -> [Int]) -> [UInt8] { (0 ..< 64).flatMap { value($0 % 8, $0 / 8) }.map { UInt8($0) } }
         let transparent = try XCTUnwrap(try picture(open(Self.transparent, in: client))?.pixels.native)
         XCTAssertEqual(transparent.format, .videoRangeAlpha)
-        XCTAssertEqual(transparent.bytes, plane { 16 + $0 * 8 + $1 } + chroma { (90 + $0, 160 - $1) } + plane { $0 * 16 + $1 })
+        XCTAssertEqual(transparent.bytes, plane { 16 + $0 * 8 + $1 } + chroma { [90 + $0, 160 - $1] } + plane { $0 * 16 + $1 })
         let tenBit = try XCTUnwrap(try picture(open(Self.tenBit, in: client))?.pixels.native)
         XCTAssertEqual(tenBit.format, .videoRange)
-        XCTAssertEqual(tenBit.bytes, plane { (64 + $0 * 32 + $1 * 3 + 2) / 4 } + chroma { ((360 + $0 + 2) / 4, (640 - $1 + 2) / 4) })
+        XCTAssertEqual(tenBit.bytes, plane { (64 + $0 * 32 + $1 * 3 + 2) / 4 } + chroma { [(360 + $0 + 2) / 4, (640 - $1 + 2) / 4] })
+        let planar444 = try XCTUnwrap(Data(base64Encoded: "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAHOEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggETTbuMU6uEHFO7a1OsggG47AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiECPQAAAAAAAFlSua8iuAQAAAAAAAD/XgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhVZfVlA5g4EBI+ODhDuaygDgkLCBBbqBA5qBAlWwhFW5gQESVMNn1HNz0WPAi2PFiAAAAAAAAAABZ8icRaOHRU5DT0RFUkSHj0xhdmMgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDEuMDAwMDAwMDAwAB9DtnXH54EAo8KBAACAokmDQgAACAAEwAcEg4MAAAAEAAAg8f///7+r6Hyw4XgFL////wcT/T1itU+fuzCH////1OqLEKtqT5r6oAAcU7trkbuPs4EAt4r3gQHxggFs8IED"))
+        let planar422TenBit = try XCTUnwrap(Data(base64Encoded: "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAHUEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHGTbuMU6uEElTDZ1OsggETTbuMU6uEHFO7a1OsggG+7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmoCrXsYMPQkBNgIRMYXZmV0GETGF2ZkSJiECPQAAAAAAAFlSua8iuAQAAAAAAAD/XgQFzxYgAAAAAAAAAAZyBACK1nIN1bmSIgQCGhVZfVlA5g4EBI+ODhDuaygDgkLCBBbqBA5qBAlWwhFW5gQESVMNn1HNz0WPAi2PFiAAAAAAAAAABZ8icRaOHRU5DT0RFUkSHj0xhdmMgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MDEuMDAwMDAwMDAwAB9DtnXN54EAo8iBAACAsSTBoQIAAgABMAHBIODAAAABAAAAIWn///+mado2MQlJ7/iP6ZBt////+v2ffRyouE1UhA8v////YZ+sDG7RXKTaPAAcU7trkbuPs4EAt4r3gQHxggFs8IED"))
+        let luma = Array(UInt8(50) ... UInt8(64))
+        XCTAssertEqual(try picture(open(planar444, in: client))?.pixels.native?.bytes, luma + [46, 156, 50, 160, 53, 163, 59, 169, 63, 173, 66, 176])
+        XCTAssertEqual(try picture(open(planar422TenBit, in: client))?.pixels.native?.bytes, luma + [45, 155, 47, 157, 49, 159, 58, 168, 60, 170, 62, 172])
     }
 
     func testSoundKeepsEverySample() throws {
