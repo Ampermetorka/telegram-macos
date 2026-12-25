@@ -56,8 +56,10 @@ public struct TIFFPicture: RowPicture {
     private let cell: (width: Int, height: Int)
     private let ycbcr: TIFFYCbCr?
 
+    public static func matches(_ data: Data) -> Bool { TIFFBytes.offsetSize(in: data) != nil }
+
     public init?(_ bytes: [UInt8], page: Int) {
-        guard let file = TIFFBytes(bytes), let pages = file.directories(), page >= 0, page < pages.count, let directory = TIFFDirectory(file, at: pages.offsets[page]) else { return nil }
+        guard let file = TIFFBytes(bytes, allowBigTIFF: true), let pages = file.directories(), page >= 0, page < pages.count, let directory = TIFFDirectory(file, at: pages[page]) else { return nil }
         func value(_ tag: TIFFDirectory.Tag, _ standard: Int? = nil) -> Int? { directory.fields[tag] == nil ? standard : directory.value(tag, in: file) }
         guard let width = value(.width), let height = value(.height), ImageDecodeLimits.validSource(width: width, height: height),
               let model = value(.photometric).flatMap(Model.init), let samples = value(.samplesPerPixel, 1), (model.channels ... 8).contains(samples),
@@ -125,7 +127,7 @@ public struct TIFFPicture: RowPicture {
         } ?? 0)
         guard columns * cell.width * bands * cell.height <= 2 * ImageDecodeLimits.maximumSourcePixels,
               rawBytes <= Self.maximumRawBytes,
-              compression == .none || packedBytesFit() else { return nil }
+              packedBytesFit() else { return nil }
     }
 
     private var rowBytes: Int { (cell.width * (isPlanar && ycbcr == nil ? 1 : samples) * bits + 7) / 8 }
@@ -161,9 +163,12 @@ public struct TIFFPicture: RowPicture {
     }
 
     private func packedBytesFit() -> Bool {
+        if compression == .none && !file.isBigTIFF { return true }
         var room = file.bytes.count
         for index in 0 ..< columns * bands * (isPlanar ? samples : 1) {
-            room -= packed(index, rawBytes: rowBytes * cell.height).count
+            let range = packed(index, rawBytes: rowBytes * cell.height)
+            if file.isBigTIFF && range.isEmpty { return false }
+            room -= range.count
             if room < 0 { return false }
         }
         return true
@@ -172,8 +177,14 @@ public struct TIFFPicture: RowPicture {
     private func packed(_ index: Int, rawBytes: Int) -> Range<Int> {
         let end = file.bytes.count
         guard let offset = directory.value(isTiled ? .tileOffsets : .stripOffsets, at: index, in: file), offset < end else { return end ..< end }
-        var count = compression == .none ? rawBytes : directory.value(isTiled ? .tileByteCounts : .stripByteCounts, at: index, in: file) ?? 0
-        if count == 0, hasOneCell { count = max(0, end - 8 - directory.size) }
+        if compression == .none && !file.isBigTIFF { return offset ..< offset + min(rawBytes, end - offset) }
+        var count = directory.value(isTiled ? .tileByteCounts : .stripByteCounts, at: index, in: file) ?? 0
+        if file.isBigTIFF {
+            guard offset >= file.headerSize, count > 0, count <= end - offset,
+                  !directory.range.overlaps(offset ..< offset + count) else { return end ..< end }
+        } else if count == 0, hasOneCell {
+            count = max(0, end - file.headerSize - directory.range.count)
+        }
         return offset ..< offset + min(count, end - offset)
     }
 

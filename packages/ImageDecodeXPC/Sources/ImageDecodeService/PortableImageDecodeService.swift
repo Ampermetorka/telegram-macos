@@ -77,7 +77,7 @@ enum PortableImageDecodeService {
             if RadiancePicture.hasHeader(request.source) {
                 return try radiance(request, workingSet: workingSet, isCancelled: isCancelled)
             }
-            if request.options.format == .automatic, ImageDecodeWorkingSet.hasRasterHeader(request.source) { return try tiff(request, workingSet: workingSet, isCancelled: isCancelled) }
+            if request.options.format == .automatic, TIFFPicture.matches(request.source) { return try tiff(request, workingSet: workingSet, isCancelled: isCancelled) }
             if request.options.format == .automatic, HEIFPicture.hasHeader(request.source) { return try heif(request, workingSet: workingSet, isCancelled: isCancelled) }
             guard let header = ImageDecodeFileHeader(request.source) else {
                 guard allowedPortableOptions(request) != nil else { return nil }

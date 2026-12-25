@@ -604,6 +604,26 @@ final class ImageDecodeProcessTests: ImageDecodeProcessTestCase {
         }
     }
 
+    func testBigTIFFPagesThroughTheClient() throws {
+        let client = makeClient()
+        let file = try XCTUnwrap(Data(base64Encoded: "TU0AKwAIAAAAAAAAAAAAEAAAAAAAAAANAQAABAAAAAAAAAABAAAAEAAAAAABAQAEAAAAAAAAAAEAAAAIAAAAAAECAAMAAAAAAAAAAwAIAAgACAAAAQMAAwAAAAAAAAABgLIAAAAAAAABBgADAAAAAAAAAAEAAgAAAAAAAAERABAAAAAAAAAABAAAAAAAAAEkARUAAwAAAAAAAAABAAMAAAAAAAABFgAEAAAAAAAAAAEAAAACAAAAAAEXAAMAAAAAAAAABAAVABUAFAAUARoABQAAAAAAAAABAAAAAQAAAAEBGwAFAAAAAAAAAAEAAAABAAAAAQEcAAMAAAAAAAAAAQABAAAAAAAAASgAAwAAAAAAAAABAAEAAAAAAAAAAAAAAAABogAAAAAAAAFQAAAAAAAAAWUAAAAAAAABegAAAAAAAAGOAAAAAAAAAAAAAAAAeJz7z8DwHxvCLvoflzBO9QAamh/heJz7z8DwHxvCLvoflzBO9QAamh/heJxjYPjPgA3hAlgV41EPAIZmP8F4nGNg+M+ADeECWBXjUQ8AhmY/wQAAAAAAAAAPAQAABAAAAAAAAAABAAAAEAAAAAABAQAEAAAAAAAAAAEAAAAIAAAAAAECAAMAAAAAAAAAAwAIAAgACAAAAQMAAwAAAAAAAAABgLIAAAAAAAABBgADAAAAAAAAAAEAAgAAAAAAAAESAAMAAAAAAAAAAQAGAAAAAAAAARUAAwAAAAAAAAABAAMAAAAAAAABGgAFAAAAAAAAAAEAAAABAAAAAQEbAAUAAAAAAAAAAQAAAAEAAAABARwAAwAAAAAAAAABAAEAAAAAAAABKAADAAAAAAAAAAEAAQAAAAAAAAFCAAQAAAAAAAAAAQAAABAAAAAAAUMABAAAAAAAAAABAAAAEAAAAAABRAAQAAAAAAAAAAEAAAAAAAAC4AFFABAAAAAAAAAAAQAAAAAAAAAgAAAAAAAAAAAAAHic+8/A8B8bwi76H5fwgKnHJYELDD71o2AgAQDlPb9B"))
+        let probe = try XCTUnwrap(decode(client, file, ImageDecodeOptions(probeOnly: true)).result)
+        XCTAssertEqual(probe.typeIdentifier, "public.tiff")
+        XCTAssertNil(probe.raster)
+        XCTAssertEqual([probe.frameCount, Int(probe.originalSize.width), Int(probe.originalSize.height)], [2, 16, 8])
+        try assertCorners(decode(client, file).result?.raster, "strips", within: 0)
+        XCTAssertNil(decode(client, file, ImageDecodeOptions(frameIndex: 2)).result)
+        XCTAssertNil(decode(client, file, ImageDecodeOptions(format: .pluginPNG)).result)
+        var broken = file
+        broken[8] = 255
+        XCTAssertNil(decode(client, broken).result)
+        XCTAssertFalse(client.isPayloadPoisoned(broken))
+        let second = try XCTUnwrap(decode(client, file, ImageDecodeOptions(maxPixelSize: 8, frameIndex: 1)).result)
+        XCTAssertEqual([second.raster?.width, second.raster?.height, second.orientation], [4, 8, 6])
+        try assertCorners(second.raster, "tile", [Self.blue, Self.red, Self.white, Self.green], within: 0)
+        XCTAssertEqual(backend.launches, 1)
+    }
+
     func testEveryPageOfATIFFComesThroughTheClient() throws {
         let client = makeClient(), half: [[UInt8]] = [[128, 0, 0, 128], [0, 128, 0, 128], [0, 0, 128, 128], [128, 128, 128, 128]]
         let plain = [Self.red, Self.green, Self.blue, Self.white], packed: [[UInt8]] = [[250, 2, 0, 255], [3, 254, 1, 255], [1, 0, 254, 255], [255, 255, 255, 255]]

@@ -273,6 +273,57 @@ final class TIFFPictureTests: XCTestCase {
         XCTAssertNil(TIFFPicture(TIFFWriter.file([TIFFWriter](repeating: pages[0], count: 4097)), page: 0))
     }
 
+    func testBigTIFFStripsAndTilesInBothByteOrders() throws {
+        for little in [true, false] {
+            var strips = TIFFWriter(2, 3, rows: 1, cells: [[1, 2], [3, 4], [5, 6]])
+            strips.isLittleEndian = little
+            strips.fields[282] = [100, 1]
+            strips.fields[283] = [200, 1]
+            var tiles = TIFFWriter(17, 1, cells: [[UInt8](repeating: 37, count: 256), [UInt8](repeating: 92, count: 256)])
+            tiles.fields[322] = [16]
+            tiles.fields[323] = [16]
+            let pages = [strips, tiles]
+            let big = TIFFWriter.file(pages, bigTIFF: true)
+            let first = try XCTUnwrap(TIFFPicture(big, page: 0))
+            XCTAssertEqual(first.pageCount, 2)
+            XCTAssertEqual(first.correctedSize?.height, 2.25)
+            XCTAssertEqual(reds(big), [1, 2, 3, 4, 5, 6])
+            XCTAssertEqual(reds(big, page: 1), [UInt8](repeating: 37, count: 16) + [92])
+            XCTAssertNil(TIFFPicture(big, page: 2))
+        }
+    }
+
+    func testPagesSkipInterleavedPreviewsAndMasks() {
+        let pages = [gray(1, [10]), gray(1, [20], tags: [254: [1]]), gray(1, [30], tags: [254: [4]]), gray(1, [40], tags: [254: [2]])]
+        for big in [false, true] {
+            let file = TIFFWriter.file(pages, bigTIFF: big)
+            XCTAssertEqual(TIFFPicture(file, page: 0)?.pageCount, 2)
+            XCTAssertEqual((0 ..< 3).map { reds(file, page: $0) }, [[10], [40], nil])
+            XCTAssertEqual(reds(TIFFWriter.file([pages[1]], bigTIFF: big)), [20])
+        }
+    }
+
+    func testBigTIFFRejectsInvalidSizesLinksAndAddresses() {
+        let page = gray(2, [1, 2])
+        let file = TIFFWriter.file([page], bigTIFF: true)
+        XCTAssertEqual(reds(file), [1, 2])
+        for end in 0 ..< file.count { XCTAssertNil(TIFFPicture(Array(file.prefix(end)), page: 0)) }
+        let directory = Int(file[8])
+        for index in [4, 6, 12, directory + 4, directory + 7, directory + 12, file.count - 1] {
+            var bad = file
+            bad[index] = 255
+            XCTAssertNil(TIFFPicture(bad, page: 0), "byte \(index)")
+        }
+        for value in [directory, 1 << 32, Int.max, -1] {
+            XCTAssertNil(TIFFPicture(TIFFWriter.file([page], next: value, bigTIFF: true), page: 0))
+            for tag in [273, 279] {
+                var bad = page
+                bad.fields[tag] = [value]
+                XCTAssertNil(TIFFPicture(TIFFWriter.file([bad], bigTIFF: true), page: 0))
+            }
+        }
+    }
+
     func testPicturesAreTurnedAfterScaling() {
         let turned: [[UInt8]] = [[1, 2, 3, 4, 5, 6], [3, 2, 1, 6, 5, 4], [6, 5, 4, 3, 2, 1], [4, 5, 6, 1, 2, 3], [1, 4, 2, 5, 3, 6], [4, 1, 5, 2, 6, 3], [6, 3, 5, 2, 4, 1], [3, 6, 2, 5, 1, 4]]
         for (index, expected) in turned.enumerated() {
