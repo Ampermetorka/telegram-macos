@@ -1,4 +1,5 @@
 import Foundation
+import InAppSettings
 import LottiePlayer
 import PlatformServices
 import SwiftSignalKit
@@ -78,7 +79,7 @@ final class MenuIconPlayerTests: XCTestCase {
     }
 
     func testTheIconRestsOnItsFirstFrameInItsColorAndPlaysOnceWhenThePointerComes() {
-        let icon = MenuIconPlayer(.menu_smile, frames: frames, playsOnHover: { true })
+        let icon = MenuIconPlayer(.menu_smile, frames: frames)
         icon.load(red, scale: 2)
         XCTAssertEqual(pictures(of: icon, for: 1), 1)
         XCTAssertEqual(log.frames, [0])
@@ -96,7 +97,9 @@ final class MenuIconPlayerTests: XCTestCase {
     }
 
     func testTheIconStaysAtRestWhenTheAnimationsOfMenusAreOff() {
-        let icon = MenuIconPlayer(.menu_smile, frames: frames, playsOnHover: { false })
+        let icon = MenuIconPlayer(.menu_smile, frames: frames)
+        LiteMode.current.keys.removeAll { $0 == .menu_animations }
+        defer { LiteMode.current = .standart }
         icon.load(red, scale: 3)
         icon.update(hot: true, color: red, scale: 3)
         XCTAssertEqual(pictures(of: icon, for: 1), 1)
@@ -106,7 +109,7 @@ final class MenuIconPlayerTests: XCTestCase {
     func testOnlyAMenuNameGetsAMenuIcon() throws {
         func isMenuIcon(_ image: String) throws -> Bool {
             let source = try XCTUnwrap(LocalAnimationLayers.source(image), image)
-            return LocalAnimationLayers.layer(source, data: Data(), menuIcons: frames, playsOnHover: { true }) is LocalMenuIconLayer
+            return LocalAnimationLayers.layer(source, data: Data(), menuIcons: frames) is LocalMenuIconLayer
         }
         XCTAssertTrue(try isMenuIcon("lottie:menu_smile:menu"))
         XCTAssertTrue(try isMenuIcon("lottie:menu_smile:menu:hot"))

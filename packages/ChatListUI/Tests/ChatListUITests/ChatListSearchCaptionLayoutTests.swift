@@ -55,7 +55,7 @@ final class SearchCaptionTestContext: AccountContextProtocol, SharedAccountConte
     func applyMaxReadIndex(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>, messageIndex: MessageIndex) { fatalError() }
     func addRecentlyUsedPeer(peerId: PeerId) { fatalError() }
     func currencyContext(_ currency: CurrencyAmount.Currency) -> StarsContext { fatalError() }
-    func setTemporaryPwd(_ password: String) { fatalError() }; func resetTemporaryPwd() { fatalError() }; func isLite(_ key: LiteModeKey) -> Bool { fatalError() }
+    func setTemporaryPwd(_ password: String) { fatalError() }; func resetTemporaryPwd() { fatalError() }
     func beginNewAuth(testingEnvironment: Bool) { fatalError() }; func switchToAccount(id: AccountRecordId, action: LaunchNavigation?) { fatalError() }
     func dropCrossCall() { fatalError() }; func endCurrentCall() -> Signal<Bool, NoError> { fatalError() }; func endGroupCall(terminate: Bool) -> Signal<Bool, NoError> { fatalError() }
     func updateStatusBarImage(_ image: LoomPixelImage?, isTemplate: Bool) { fatalError() }

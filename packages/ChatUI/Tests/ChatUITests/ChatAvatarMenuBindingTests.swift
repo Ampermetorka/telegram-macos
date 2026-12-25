@@ -1,4 +1,5 @@
 import Foundation
+import InAppSettings
 import InputDataUI
 import XCTest
 import LoomSignalBridge; import FoundationUtils; import Colors
@@ -168,9 +169,8 @@ extension ChatHistoryMediaModeTests {
         UITestBootstrap.install()
         installChatDrawnRowsHooksIfNeeded()
         let context = try sharedCardAccount()
-        let hooks = TelegramUtilsHooks.shared
-        TelegramUtilsHooks.install(.init(isLite: { _ in true }))
-        defer { TelegramUtilsHooks.install(hooks) }
+        LiteMode.current.enabled = true
+        defer { LiteMode.current.enabled = false }
         let chat = makeChatTestGroup(id: PeerId(namespace: Namespaces.Peer.CloudGroup, id: ._internalFromInt64Value(330)), title: "Mock group", participantCount: 3)
         let photo = TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 36, height: 36), resource: LocalFileMediaResource(fileId: 4100), progressiveSizes: [], immediateThumbnailData: nil, hasVideo: true)
         let author = makeChatTestUser(id: PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(331)), firstName: "Mock author", photo: [photo], flags: [.isPremium])

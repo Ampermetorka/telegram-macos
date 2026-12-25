@@ -32,7 +32,7 @@ final class GalleryTestContext: AccountContextProtocol, SharedAccountContextProt
     func chatLocationOutgoingReadState(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> Signal<MessageId?, NoError> { .single(nil) }
     func chatLocationUnreadCount(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> Signal<Int, NoError> { .single(0) }
     func applyMaxReadIndex(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>, messageIndex: MessageIndex) {}
-    func addRecentlyUsedPeer(peerId: PeerId) {}; var cloudThemeList: Signal<[TelegramTheme], NoError> { .single([]) }; func updateMessagesPrivacy(noPaidMessages: SelectivePrivacySettings, globalSettings: GlobalPrivacySettings) {}; func isLite(_ key: LiteModeKey) -> Bool { false }
+    func addRecentlyUsedPeer(peerId: PeerId) {}; var cloudThemeList: Signal<[TelegramTheme], NoError> { .single([]) }; func updateMessagesPrivacy(noPaidMessages: SelectivePrivacySettings, globalSettings: GlobalPrivacySettings) {}
     func currencyContext(_ currency: CurrencyAmount.Currency) -> StarsContext { fatalError() }; func beginNewAuth(testingEnvironment: Bool) {}; func switchToAccount(id: AccountRecordId, action: LaunchNavigation?) {}
     func endCurrentCall() -> Signal<Bool, NoError> { .single(true) }; func endGroupCall(terminate: Bool) -> Signal<Bool, NoError> { .single(true) }; func updateStatusBarImage(_ image: LoomPixelImage?, isTemplate: Bool) {}
 }

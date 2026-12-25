@@ -29,7 +29,6 @@ private final class CallStage: LoomWindowPresenter {
         let window = PortableWindow(size: TelegramStart.size), libraries = StartLibraries(shared, window: window), environment = LoomUIEnvironment { libraries.context() }
         InputDataUIHooks.install(InputDataUIHooks(mainWindow: { window }, loomEnvironment: { _ in environment }))
         TelegramPeerAvatars.install()
-        TelegramUtilsHooks.install(TelegramUtilsHooks(isLite: { shared.isLite($0) }))
         let context = StartContext(account, shared: shared, window: window, environment: environment), pages = LoomNavigationHost(LoomScreenHost(frame: .zero), window)
         context.bindings = AccountContextBindings(rootNavigation: { pages })
         installCalls(shared: { shared }, accountContext: { $0 == account.id ? context : nil }, activeWindow: { window })

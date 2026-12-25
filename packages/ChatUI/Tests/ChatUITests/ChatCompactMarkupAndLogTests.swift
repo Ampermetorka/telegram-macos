@@ -171,7 +171,6 @@ extension ChatHistoryMediaModeTests {
     func testMusicAndRoundVideosShowTheirInlineKeyboard() throws {
         installChatDrawnRowsHooksIfNeeded()
         try cardContext { context, peer, interaction in
-            TelegramUtilsHooks.install(.init(isLite: { _ in false }))
             context.reactions.installAvailable(AvailableReactions(hash: 0, reactions: []))
             let music = localTestFile(1, mime: "audio/mpeg", attributes: [.Audio(isVoice: false, duration: 150, title: "A long enough track title", performer: "Band", waveform: nil), .FileName(fileName: "track.mp3")])
             let round = localTestFile(2, mime: "video/mp4", attributes: [.Video(duration: 6, size: PixelDimensions(width: 240, height: 240), flags: [.instantRoundVideo], preloadSize: nil, coverTime: nil, videoCodec: nil)])

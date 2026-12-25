@@ -487,7 +487,7 @@ public struct ChatLoomVisualBubble {
         let file = media as? TelegramMediaFile
         let secret = parent.containsSecretMedia
         let autoremove = parent.autoremoveAttribute
-        let lite = file.map { $0.isAnimated ? TelegramUtilsHooks.shared.isLite(.gif) : TelegramUtilsHooks.shared.isLite(.video) } ?? false
+        let lite = file.map { $0.isAnimated ? LiteMode.isLite(.gif) : LiteMode.isLite(.video) } ?? false
         let isSensitive = context.isSensitive(parent)
         let isSpoiler = (context.coversMedia(of: parent) || parameters.forceSpoiler) && !parameters.isRevealed
         guard !isSpoiler || parameters.payAmount == nil else { return nil }
@@ -1131,7 +1131,7 @@ public final class ChatLoomVisualStore: LoomImageSource {
     }
 
     public func pointerMoved() {
-        guard layers.count != 0, TelegramUtilsHooks.shared.isLite(.gif) || TelegramUtilsHooks.shared.isLite(.video) else { return }
+        guard layers.count != 0, LiteMode.isLite(.gif) || LiteMode.isLite(.video) else { return }
         for layer in layers.allObjects where layer.requiresHover { layer.refreshPlayback() }
     }
 

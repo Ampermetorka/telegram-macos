@@ -4,6 +4,7 @@ import ChatHistoryModel
 import ChatModeTypes
 import HostedRows
 import Foundation; import InputTextView
+import InAppSettings
 import LoomCore
 import LoomUI
 import Postbox
@@ -60,7 +61,7 @@ public final class ChatCompactActivityItem: HostedRowItem {
     }
 
     public static var reducesMotion: Bool {
-        Platform.current.accessibility.reduceMotion || TelegramUtilsHooks.shared.isLite(.animations)
+        Platform.current.accessibility.reduceMotion || LiteMode.isLite(.animations)
     }
 
     public static func make(_ size: NSSize, entry: ChatHistoryEntry, interaction: ChatInteraction, presentation: TelegramPresentationTheme) -> ChatCompactActivityItem? {

@@ -175,7 +175,7 @@ final class ChatLoomHistoryDateItem: ChatLoomHistorySeparatorItem, ChatHistoryDa
 final class ChatLoomHistoryTopicItem: ChatLoomHistorySeparatorItem {
     var context: (any AccountContextProtocol)? { interaction?.interactionContext }
     var color: PlatformColor { presentation.chatServiceItemTextColor }
-    var allowsBlur: Bool { !TelegramUtilsHooks.shared.isLite(.blur) }
+    var allowsBlur: Bool { !LiteMode.isLite(.blur) }
     override func accessibilityPerformPress() -> Bool {
         ChatLoomDrawnService.perform(.topic, item: self)
     }

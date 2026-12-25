@@ -1,3 +1,4 @@
+import InAppSettings
 import InlineStickerLayer
 import ChatCore
 import PlatformServices
@@ -79,7 +80,7 @@ extension ChatLoomVisualBubble {
         let caption = m["counter"]?.isTruthy == true
             ? downloadCounter(layout: label, string: string, font: font, width: width, origin: point, multiline: multiline)
             : (layout: label, digits: [Value]())
-        let blur = theme.shouldBlurService && !TelegramUtilsHooks.shared.isLite(.blur)
+        let blur = theme.shouldBlurService && !LiteMode.isLite(.blur)
         return Accessory(frame: plan.frame("frame"), radius: plan.dimension("radius"), blur: blur, color: blur ? theme.blurServiceColor : .blackTransparent,
                          text: caption.layout, textOrigin: point, download: image.map { .init(image: $0, frame: plan.frame("icon")) },
                          downloadFrame: frame(plan["button"]), ring: frame(plan["ring"]), ringValue: m["progress"]?.asFiniteDouble ?? 0,
@@ -157,7 +158,7 @@ public final class ChatLoomVisualPlayerConfig {
     public let lite: Bool
 
     public var requiresHover: Bool {
-        TelegramUtilsHooks.shared.isLite(mode == .autoplay && file.isVideo && file.isAnimated ? .gif : .video)
+        LiteMode.isLite(mode == .autoplay && file.isVideo && file.isAnimated ? .gif : .video)
     }
 
     public init(source: String, file: TelegramMediaFile, reference: FileMediaReference, postbox: Postbox, corners: LoomImageOptions, fill: Bool, protected: Bool,

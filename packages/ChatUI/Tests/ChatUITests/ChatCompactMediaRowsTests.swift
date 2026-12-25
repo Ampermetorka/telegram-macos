@@ -152,7 +152,6 @@ extension ChatHistoryMediaModeTests {
 
     func testMediaStickerAlbumLocationAndAttachmentRowsShowReactions() throws {
         try cardContext { context, peer, interaction in
-            TelegramUtilsHooks.install(.init(isLite: { _ in false }))
             context.reactions.installAvailable(AvailableReactions(hash: 0, reactions: []))
             let size = CGSize(width: 460, height: 0)
             let reactionAttrs: [MessageAttribute] = [ReactionsMessageAttribute(canViewList: true, isTags: false, reactions: [.init(value: .custom(1), count: 1, chosenOrder: 0)], recentPeers: [], topPeers: [])]

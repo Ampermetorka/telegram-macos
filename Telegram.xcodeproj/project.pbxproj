@@ -508,11 +508,9 @@
 		C259ED1E1DB956C1008E6712 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C259ED1D1DB956C1008E6712 /* QuartzCore.framework */; };
 		C27AAFE61DE9D2EE009B9629 /* PhoneCountries.txt in Resources */ = {isa = PBXBuildFile; fileRef = C27AAFE51DE9D2EE009B9629 /* PhoneCountries.txt */; };
 		C291E2731E8AFA2C00D397BA /* ShareApplicationContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = C291E2721E8AFA2C00D397BA /* ShareApplicationContext.swift */; };
-		C299B1FB1F1E097C00922882 /* ControllerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BB12091ED87C5A00BDE46A /* ControllerExtension.swift */; };
 		C299B2001F1E11AF00922882 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5E1A0C107B1D4E2F00A1C0DE /* Localizable.strings */; };
 		C2A8E1491F7D268B000FD5E3 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C2C030CC1DD5097400617711 /* CoreMedia.framework */; };
 		C2A8E14B1F7D2690000FD5E3 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C2A8E14A1F7D2690000FD5E3 /* CoreVideo.framework */; };
-		C2BB120A1ED87C5A00BDE46A /* ControllerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BB12091ED87C5A00BDE46A /* ControllerExtension.swift */; };
 		292D78AE5009669021D1D476 /* FeatureControllerAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BED5823DFD010B03AD4846 /* FeatureControllerAliases.swift */; };
 		C2C9B92C1E80165D00380D79 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C2C9B9281E8011B000380D79 /* IOKit.framework */; };
 		C2CFCABE1EBB4A4D00843F6A /* voip_connecting.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C2CFCABD1EBB4A4D00843F6A /* voip_connecting.mp3 */; };
@@ -1678,7 +1676,6 @@
 		C27AAFE51DE9D2EE009B9629 /* PhoneCountries.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = PhoneCountries.txt; sourceTree = "<group>"; };
 		C291E2721E8AFA2C00D397BA /* ShareApplicationContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ShareApplicationContext.swift; sourceTree = "<group>"; };
 		C2A8E14A1F7D2690000FD5E3 /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
-		C2BB12091ED87C5A00BDE46A /* ControllerExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ControllerExtension.swift; sourceTree = "<group>"; };
 		15BED5823DFD010B03AD4846 /* FeatureControllerAliases.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FeatureControllerAliases.swift; sourceTree = "<group>"; };
 		C2C030CC1DD5097400617711 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
 		C2C738F01DD898DA00CE9D8A /* AVKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVKit.framework; path = System/Library/Frameworks/AVKit.framework; sourceTree = SDKROOT; };
@@ -3195,7 +3192,6 @@
 			isa = PBXGroup;
 			children = (
 				0622EFB547D10790F4F02F6D /* Exports.swift */,
-				C2BB12091ED87C5A00BDE46A /* ControllerExtension.swift */,
 				15BED5823DFD010B03AD4846 /* FeatureControllerAliases.swift */,
 				50709F8105EA74A00964D55C /* ChatListFilterPredicate.swift */,
 			);
@@ -4886,7 +4882,6 @@
 				525C3C1C7AA1F28772CA3D2D /* Exports.swift in Sources */,
 				9F147F7322314B5500D71BD1 /* AccountContext.swift in Sources */,
 				9F147F7422314B5500D71BD1 /* SharedAccountContext.swift in Sources */,
-				C299B1FB1F1E097C00922882 /* ControllerExtension.swift in Sources */,
 				C23BC3701E9ACCF900D79F92 /* SEPasslockController.swift in Sources */,
 				D3981A001344283544000001,
 				C291E2731E8AFA2C00D397BA /* ShareApplicationContext.swift in Sources */,
@@ -4960,7 +4955,6 @@
 				E5A1B2C3D4E5F60718293C02 /* TelegramApplication.swift in Sources */,
 				D098C7191D7E175A007784E4 /* AppDelegate.swift in Sources */,
 				E5A1B2C3D4E5F60718293A05 /* LaunchTimeline.swift in Sources */,
-				C2BB120A1ED87C5A00BDE46A /* ControllerExtension.swift in Sources */,
 				292D78AE5009669021D1D476 /* FeatureControllerAliases.swift in Sources */,
 				27CEA34D27B2A31B00472CB1 /* SupportAccountContext.swift in Sources */,
 				9F7B741122296FD7006610E4 /* SharedNotificationManager.swift in Sources */,

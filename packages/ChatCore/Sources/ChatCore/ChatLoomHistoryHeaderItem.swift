@@ -1,5 +1,6 @@
 import Foundation
 import ChatHistoryModel
+import InAppSettings
 import LoomCore
 import TelegramTheme
 import TelegramUtils
@@ -64,7 +65,7 @@ public final class ChatLoomHistoryHeaderItem: HostedRowItem {
     private var prepared: Prepared
     public var kind: Kind { prepared.content.kind }
     public var chatTheme: TelegramPresentationTheme { prepared.content.presentation }
-    public var liteBlur: Bool { TelegramUtilsHooks.shared.isLite(.blur) }
+    public var liteBlur: Bool { LiteMode.isLite(.blur) }
     public var interactionLiteBlur: Bool { interaction?.interactionContext.isLite(.blur) ?? false }
 
     public init(_ size: NSSize, entry: ChatHistoryEntry, prepared: Prepared, interaction: ChatInteraction) {

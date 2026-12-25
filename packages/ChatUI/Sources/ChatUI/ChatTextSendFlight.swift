@@ -1,7 +1,7 @@
 import PlatformServices; import FoundationUtils
 import Foundation; import LoomCore
+import InAppSettings
 import LoomUI
-import TelegramUtils
 import InputTextView
 
 struct ChatTextSendFlightSource {
@@ -27,7 +27,7 @@ final class ChatTextSendFlight {
     }
 
     private func allowsLaunch(from view: ChatControllerView) -> Bool {
-        !Platform.current.accessibility.reduceMotion && !TelegramUtilsHooks.shared.isLite(.animations)
+        !Platform.current.accessibility.reduceMotion && !LiteMode.isLite(.animations)
             && view.history.documentOffset.y < 20
     }
 

@@ -1,3 +1,4 @@
+import InAppSettings
 import PlatformServices
 import InputDataUI
 import LoomCore
@@ -50,7 +51,7 @@ extension ChatControllerView {
             hasHistory: (presentation.historyCount ?? 0) > 0,
             selecting: presentation.state == .selecting,
             assistant: chatInteraction.assistantLayout && presentation.selectionState != nil, recording: presentation.recordingState != nil,
-            blur: System.blurEnabled, serviceBlur: (chatTheme ?? theme).shouldBlurService && !TelegramUtilsHooks.shared.isLite(.blur)
+            blur: System.blurEnabled, serviceBlur: (chatTheme ?? theme).shouldBlurService && !LiteMode.isLite(.blur)
         )
         return [facts.loomValue, .record(bubblesView.barFacts(for: width))]
     }

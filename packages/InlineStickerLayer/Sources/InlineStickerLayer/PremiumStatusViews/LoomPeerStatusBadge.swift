@@ -1,4 +1,5 @@
 import Foundation
+import InAppSettings
 import LoomCore
 import LoomUI
 import PlatformServices
@@ -39,7 +40,7 @@ public final class LoomPeerStatusBadge {
     public func set(_ peer: Peer, left: Bool, selected: Bool, context: any AccountContextProtocol) {
         guard published == nil, PremiumStatusControl.hasControl(peer, left: left) else { return }
         status.set(peer, account: context.account, inlinePacksContext: context.inlinePacksContext, left: left, color: nil, isSelected: selected,
-                   isBig: false, animated: false, playTwice: false, isLite: TelegramUtilsHooks.shared.isLite(.emoji), autoupdate: true)
+                   isBig: false, animated: false, playTwice: false, isLite: LiteMode.isLite(.emoji), autoupdate: true)
     }
 
     private func publish() {

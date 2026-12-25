@@ -458,7 +458,7 @@ public final class EntertainmentPanel: LoomScreenLibrary {
 
     private var shellSettings: EntertainmentPanel.ShellSettings {
         .init(floating: willAppearFloating == nil, liquidGlass: System.liquidGlassAvailable && System.liquidGlass,
-              blurEnabled: System.blurEnabled, liteBlur: TelegramUtilsHooks.shared.isLite(.blur))
+              blurEnabled: System.blurEnabled, liteBlur: LiteMode.isLite(.blur))
     }
 
     public func bind(_ screen: inout LoomScreenConfiguration) {

@@ -19,6 +19,20 @@ final class PowerSavingTests: XCTestCase {
         XCTAssertTrue(mode.isLite(.gif, batteryLevel: 20))
     }
 
+    func testTheWholeAppAsksTheChosenModeAndTheBattery() {
+        addTeardownBlock { (LiteMode.current, LiteMode.batteryLevel) = (.standart, 100) }
+        XCTAssertFalse(LiteMode.isLite(.gif))
+        LiteMode.current.lowBatteryPercent = 20
+        XCTAssertFalse(LiteMode.isLite(.gif))
+        LiteMode.batteryLevel = 15
+        XCTAssertTrue(LiteMode.isLite(.gif))
+        LiteMode.current.lowBatteryPercent = 10
+        XCTAssertFalse(LiteMode.isLite(.gif))
+        LiteMode.current.keys.removeAll { $0 == .gif }
+        XCTAssertTrue(LiteMode.isLite(.gif))
+        XCTAssertFalse(LiteMode.isLite(.blur))
+    }
+
     func testLiquidGlassHasASwitchOfItsOwn() {
         var mode = LiteMode.standart
         XCTAssertFalse(mode.isLite(.liquidGlass, batteryLevel: 100))

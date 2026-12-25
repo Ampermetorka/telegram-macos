@@ -124,7 +124,6 @@ extension ChatHistoryMediaModeTests {
     func testWebPSearchHighlightBigEmojiAccessibilityAndTranscriptionRouting() throws {
         applyMacEnglishStrings()
         try cardContext { _, peer, interaction in
-            TelegramUtilsHooks.install(.init(isLite: { _ in false }))
             let limit: Int64 = 512 * 1024
             let stickerAttr = TelegramMediaFileAttribute.Sticker(displayText: "", packReference: nil, maskData: nil)
             let dimsAttr = TelegramMediaFileAttribute.ImageSize(size: PixelDimensions(width: 512, height: 256))

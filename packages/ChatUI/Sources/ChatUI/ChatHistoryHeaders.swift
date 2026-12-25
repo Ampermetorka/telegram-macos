@@ -2,6 +2,7 @@ import ChatDrawnRows
 import Foundation
 import FoundationUtils
 import HostedRows
+import InAppSettings
 import InputDataUI
 import LoomCore
 import LoomUI
@@ -31,12 +32,11 @@ final class ChatHistoryHeaders {
         let rows = items.indices.reversed().compactMap { index in (items[index] as? ChatLoomHistorySeparatorItem).map { (row: items.count - 1 - index, item: $0) } }
         guard let first = rows.last?.item else { return pins.send("historyHeaders", [.null, .list([])]) }
         let presentation = items.lazy.compactMap { ($0 as? ChatHistoryMessageRow)?.presentation ?? ($0 as? ChatHistoryDateSeparator)?.presentation }.first ?? first.presentation
-        let lite = TelegramUtilsHooks.shared.isLite
-        ink = lite(.blur) ? presentation.chatServiceItemTextColor : presentation.colors.text
+        ink = LiteMode.isLite(.blur) ? presentation.chatServiceItemTextColor : presentation.colors.text
         let page: Value = .record([
             "fontSize": .double(presentation.fontSize), "ink": color(ink),
             "vertical": .bool(first.entry.additionalData.monoforumState == .vertical), "list": .bool(!presentation.bubbled),
-            "allowsBlur": .bool(!lite(.blur)), "lite": .bool(lite(.animations)), "reduceMotion": .bool(Platform.current.accessibility.reduceMotion),
+            "allowsBlur": .bool(!LiteMode.isLite(.blur)), "lite": .bool(LiteMode.isLite(.animations)), "reduceMotion": .bool(Platform.current.accessibility.reduceMotion),
             "nativeGlass": .bool(System.liquidGlass), "forceBlur": .bool(false), "dark": .bool(presentation.colors.isDark), "systemDark": .bool(theme.colors.isDark),
             "glassColor": color(presentation.colors.background), "serviceColor": color(presentation.chatServiceItemColor),
             "serviceBlur": .bool(presentation.shouldBlurService), "bubbled": .bool(presentation.bubbled), "wallpaper": .bool(presentation.backgroundMode.hasWallpaper),

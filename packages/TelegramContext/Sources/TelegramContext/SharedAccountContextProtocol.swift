@@ -28,7 +28,6 @@ public protocol SharedAccountContextProtocol: AnyObject {
     var lockStates: Signal<AppLockState, NoError> { get }
     var baseSettings: BaseApplicationSettings { get }
     var baseApplicationSettings: Signal<BaseApplicationSettings, NoError> { get }
-    func isLite(_ key: LiteModeKey) -> Bool
     func beginNewAuth(testingEnvironment: Bool)
     func openAccount(id: AccountRecordId)
     func switchToAccount(id: AccountRecordId, action: LaunchNavigation?)

@@ -1,3 +1,4 @@
+import InAppSettings
 import PlatformServices
 import ChatCore
 import TelegramMedia; import OnDeviceSpeech
@@ -302,7 +303,7 @@ public enum ChatLoomDrawnWebpageMedia {
         let accessory = countAccessory(imageSize: rect.size, textSize: text.layoutSize, scale: System.backingScale)
         let frame = accessory.frame.offsetBy(dx: rect.minX, dy: rect.minY)
         var element = ChatLoomDrawnElement.rect("wpCount", frame, color: .blackTransparent, radius: frame.height / 2)
-        if theme.shouldBlurService, !TelegramUtilsHooks.shared.isLite(.blur) {
+        if theme.shouldBlurService, !LiteMode.isLite(.blur) {
             element.color = .clear
             element.material = theme.blurServiceColor
         }
@@ -470,7 +471,7 @@ final class ChatLoomDrawnWebpageLiveLayer: LoomHostedArtwork {
     private static let live = NSHashTable<ChatLoomDrawnWebpageLiveLayer>.weakObjects()
 
     static func pointerMoved() {
-        guard live.count != 0, TelegramUtilsHooks.shared.isLite(.video) else { return }
+        guard live.count != 0, LiteMode.isLite(.video) else { return }
         for layer in live.allObjects where layer.isPlayable { layer.updatePlayer() }
     }
 
@@ -634,7 +635,7 @@ final class ChatLoomDrawnWebpageLiveLayer: LoomHostedArtwork {
     private func updatePlayer() {
         guard let player else { return }
         var accept = isPlayable
-        if accept, TelegramUtilsHooks.shared.isLite(.video) {
+        if accept, LiteMode.isLite(.video) {
             accept = containsPointer()
         }
         if !accept {

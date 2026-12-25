@@ -33,7 +33,7 @@ open class AppShared: SharedAccountCore, SharedAudioPlayer {
 
     open override func baseSettingsChanged() { applyEffects() }
     open override func batteryChanged() { applyEffects() }
-    public func applyEffects() { LoomSkinHost.applyWindowEffects(allowGlass: !isLite(.liquidGlass), allowBlur: !isLite(.blur)) }
+    public func applyEffects() { LoomSkinHost.applyWindowEffects(allowGlass: !LiteMode.isLite(.liquidGlass), allowBlur: !LiteMode.isLite(.blur)) }
 
     public var hasActiveCall: Bool { getCrossAccountCallSession() != nil || getCrossAccountGroupCall() != nil }
     public var groupCallContext: Signal<GroupCallContext?, NoError> { groupCalls.get() }
@@ -115,7 +115,7 @@ open class AppShared: SharedAccountCore, SharedAudioPlayer {
 private func showNavigationCall(_ call: Any, in context: any AppAccountContext) {
     let binding: CallNavigationLoomContent.Binding
     if let group = call as? GroupCallContext {
-        binding = .init(facts: group.call.barFacts, audioLevel: group.call.barLevel(isVisible: group.window.window.unoccluded), canBeRemoved: group.call.canBeRemoved, isFlat: group.call.sharedContext.isLite(.blur),
+        binding = .init(facts: group.call.barFacts, audioLevel: group.call.barLevel(isVisible: group.window.window.unoccluded), canBeRemoved: group.call.canBeRemoved, isFlat: LiteMode.isLite(.blur),
                         open: { [weak group] in group?.present() }, mute: { [weak group] in group?.call.toggleIsMuted() }, leave: { [weak group] in group?.leave() })
     } else if let session = call as? PCallSession {
         binding = CallNavigationLoomContent.binding(for: session)

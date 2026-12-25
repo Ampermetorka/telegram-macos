@@ -1,6 +1,7 @@
 import Foundation
 import FoundationUtils
 import PlatformServices; import Colors
+import InAppSettings
 import Postbox
 import TelegramCore
 import SwiftSignalKit
@@ -1237,7 +1238,7 @@ final class ChatListLoomBody {
         }
 
         override func playbackChanged() {
-            plays = isPlayable && !TelegramUtilsHooks.shared.isLite(.emoji)
+            plays = isPlayable && !LiteMode.isLite(.emoji)
             icon?.isPlayable = plays
         }
     }

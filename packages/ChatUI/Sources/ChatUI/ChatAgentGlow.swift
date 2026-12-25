@@ -1,9 +1,9 @@
 import Foundation
+import InAppSettings
 import InputDataUI
 import LoomCore
 import LoomUI
 import TelegramTheme
-import TelegramUtils
 import PlatformServices
 
 public final class ChatAgentGlow {
@@ -30,7 +30,7 @@ public final class ChatAgentGlow {
     }
 
     static var isReduced: Bool {
-        return TelegramUtilsHooks.shared.isLite(.animations) || Platform.current.accessibility.reduceMotion
+        return LiteMode.isLite(.animations) || Platform.current.accessibility.reduceMotion
     }
 
     public func finish() {

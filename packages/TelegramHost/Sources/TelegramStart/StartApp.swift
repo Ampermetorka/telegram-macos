@@ -74,8 +74,8 @@ final class StartApp {
         StartTheme.install { [shared] in shared.baseSettings.liteMode }
         LottieRemoteHooks.install(log: warn)
         StartStore.install()
-        AppHooks.installPeerBadges(beside: .init(claims: LocalAnimationLayers.claims, make: { [shared] element, _ in
-            LocalAnimationLayers.make(element, menuIcons: StartTheme.menuIcons, playsOnHover: { !shared.isLite(.menu_animations) })
+        AppHooks.installPeerBadges(beside: .init(claims: LocalAnimationLayers.claims, make: { element, _ in
+            LocalAnimationLayers.make(element, menuIcons: StartTheme.menuIcons)
         }))
         navigation = LoomNavigationHost(LoomScreenHost(frame: .zero), window)
         navigation.defaultEmpty.barTitle = ""
@@ -107,7 +107,6 @@ final class StartApp {
         installCalls(shared: { [shared] in shared }, accountContext: StartContext.current(for:), activeWindow: { [window] in window })
         HiddenChatsCoordinator.shared.install(rootPath: folder.url.path, accountManager: shared.accountManager, isPasscodeLocked: shared.isPasscodeLocked, context: { [weak self] in self?.context },
                                               showEmptyPage: { [weak self] in self?.main?.showEmptyPage(isPrivate: $0) }, closeWindows: { [chats] in chats.close(peerIds: $0, accountId: $1) })
-        TelegramUtilsHooks.install(TelegramUtilsHooks(isLite: { [shared] in shared.isLite($0) }))
         KeyboardShortcutsCatalog.install()
         window.rootController = navigation
         navigation.loadViewIfNeeded(window.root.bounds)

@@ -1,4 +1,5 @@
 import Foundation
+import InAppSettings
 import InputDataUI
 import PlatformServices
 import LoomCore
@@ -82,7 +83,7 @@ public final class CallNavigationLoomContent {
             callBarFacts($0, title: $1?.displayTitle, accountName: $2?.compactDisplayTitle, accountUsername: $2?.addressName, accountCount: $3)
         }
         return Binding(
-            facts: facts, audioLevel: session.audioLevel, canBeRemoved: session.canBeRemoved, isFlat: session.sharedContext.isLite(.blur),
+            facts: facts, audioLevel: session.audioLevel, canBeRemoved: session.canBeRemoved, isFlat: LiteMode.isLite(.blur),
             open: { [weak session] in if let session { showCallWindow(session) } },
             mute: { [weak session] in session?.toggleMute() },
             leave: { [weak session] in session?.hangUpCurrentCall() }

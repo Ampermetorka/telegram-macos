@@ -19,13 +19,11 @@ open class SharedAccountCore {
     #if !SHARE
     private let settings = Atomic(value: BaseApplicationSettings.defaultSettings)
     private let settingsDisposable = MetaDisposable()
-    private var batteryLevel = 100.0
     private var batteryObservation: PlatformObservation?
 
     public var baseSettings: BaseApplicationSettings { settings.with { $0 } }
     public var baseApplicationSettings: Signal<BaseApplicationSettings, NoError> { baseAppSettings(accountManager: accountManager) }
 
-    public func isLite(_ key: LiteModeKey = .any) -> Bool { baseSettings.liteMode.isLite(key, batteryLevel: batteryLevel) }
     open func baseSettingsChanged() {}
     open func batteryChanged() {}
     #endif
@@ -41,10 +39,11 @@ open class SharedAccountCore {
         settingsDisposable.set((baseApplicationSettings |> deliverOnMainQueue).start(next: { [weak self] value in
             guard let self else { return }
             _ = settings.swap(value)
+            LiteMode.current = value.liteMode
             baseSettingsChanged()
         }))
         batteryObservation = Platform.current.power.observeBattery(on: .main) { [weak self] battery in
-            self?.batteryLevel = Double(battery.percent ?? 100)
+            LiteMode.batteryLevel = Double(battery.percent ?? 100)
             self?.batteryChanged()
         }
     }

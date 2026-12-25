@@ -18,7 +18,6 @@ final class ChatTopicSeparatorTests: XCTestCase {
     override func setUp() {
         super.setUp()
         UITestBootstrap.install()
-        TelegramUtilsHooks.install(.init(isLite: { _ in false }))
     }
 
     func testDateHoverCounterAndThreadInsets() throws {
@@ -51,7 +50,6 @@ final class ChatTopicSeparatorTests: XCTestCase {
 extension ChatHistoryMediaModeTests {
     func testDrawnTopicKeepsOnePressTargetAndServiceRowsNeverMountViews() throws {
         UITestBootstrap.install()
-        TelegramUtilsHooks.install(.init(isLite: { _ in false }))
         let context = try sharedCardAccount()
         let interaction = ChatInteraction(chatLocation: .peer(PeerId(namespace: Namespaces.Peer.CloudChannel, id: ._internalFromInt64Value(811))), context: context, mode: .history)
         var opened: [Int64] = []

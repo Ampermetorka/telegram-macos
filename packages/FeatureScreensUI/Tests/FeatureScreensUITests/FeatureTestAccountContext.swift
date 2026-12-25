@@ -21,7 +21,7 @@ final class FeatureTestSharedContext: SharedAccountContextProtocol, SharedAudioP
     var activeAccounts: Signal<(primary: Account?, accounts: [(AccountRecordId, Account, Int32)], currentAuth: UnauthorizedAccount?), NoError> { .single((nil, [], nil)) }
     var activeAccountsWithInfo: Signal<(primary: AccountRecordId?, accounts: [AccountWithInfo]), NoError> { .single((nil, [])) }
     var baseSettings: BaseApplicationSettings { .defaultSettings }; var baseApplicationSettings: Signal<BaseApplicationSettings, NoError> { .single(.defaultSettings) }
-    func isLite(_ key: LiteModeKey) -> Bool { false }; func beginNewAuth(testingEnvironment: Bool) {}; func switchToAccount(id: AccountRecordId, action: LaunchNavigation?) {}
+    func beginNewAuth(testingEnvironment: Bool) {}; func switchToAccount(id: AccountRecordId, action: LaunchNavigation?) {}
     func dropCrossCall() {}; func endCurrentCall() -> Signal<Bool, NoError> { .single(true) }; func endGroupCall(terminate: Bool) -> Signal<Bool, NoError> { .single(true) }; func updateStatusBarImage(_ image: LoomPixelImage?, isTemplate: Bool) {}
 }
 
@@ -44,5 +44,5 @@ final class FeatureTestAccountContext: AccountContextProtocol {
     func chatLocationUnreadCount(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>) -> Signal<Int, NoError> { .single(0) }
     func applyMaxReadIndex(for location: ChatLocation, contextHolder: Atomic<ChatLocationContextHolder?>, messageIndex: MessageIndex) {}
     func addRecentlyUsedPeer(peerId: PeerId) {}
-    func currencyContext(_ currency: CurrencyAmount.Currency) -> StarsContext { fatalError() }; func setTemporaryPwd(_ password: String) {}; func resetTemporaryPwd() {}; func isLite(_ key: LiteModeKey) -> Bool { false }; func showPremiumLimit(type: Any) {}; func copyToClipboard(_ text: String) {}
+    func currencyContext(_ currency: CurrencyAmount.Currency) -> StarsContext { fatalError() }; func setTemporaryPwd(_ password: String) {}; func resetTemporaryPwd() {}; func showPremiumLimit(type: Any) {}; func copyToClipboard(_ text: String) {}
 }

@@ -1,4 +1,5 @@
 import Foundation
+import InAppSettings
 import PlatformServices
 import ChatCore
 import InputTextView
@@ -398,7 +399,7 @@ public struct ChatLoomDrawnAudio {
             "layout": .value(viewOnce ? .null : Self.videoLayoutFacts(file)),
             "player": .string(Self.roundPlayerSource(message) { live?.playerSource(stableId: message.stableId) }),
             "spoiler": .string(viewOnce ? (live?.images.secret(message: message, file: file) ?? "") : ""),
-            "pbl": .bool(item.presentation.shouldBlurService && !TelegramUtilsHooks.shared.isLite(.blur)),
+            "pbl": .bool(item.presentation.shouldBlurService && !LiteMode.isLite(.blur)),
             "ring": .string(ChatLoomTextBubble.color(item.presentation.colors.background)),
             "mute": .string("icon.roundVideoMute"),
             "muteW": .number(muteSize.width), "muteH": .number(muteSize.height),

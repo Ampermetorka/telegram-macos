@@ -39,7 +39,7 @@ public final class InputAnimatedEmojiAttach: InputEmojiLayerAttachment {
 
     public func hosted(in view: LoomView?) {
         hostView = view
-        if view != nil { media?.isPlayable = !TelegramUtilsHooks.shared.isLite(.emoji) }
+        if view != nil { media?.isPlayable = !LiteMode.isLite(.emoji) }
     }
 
     public func setRenderFrame(_ frame: CGRect) {
@@ -53,7 +53,7 @@ public final class InputAnimatedEmojiAttach: InputEmojiLayerAttachment {
                                            emoji: .init(fileId: fileId, file: attachment.file, emoji: ""),
                                            size: renderSize, playPolicy: playPolicy, textColor: textColor)
         media.superview = hostView
-        media.isPlayable = hostView != nil && !TelegramUtilsHooks.shared.isLite(.emoji)
+        media.isPlayable = hostView != nil && !LiteMode.isLite(.emoji)
         if let previousFrame { media.frame = previousFrame }
         attachmentLayer.addSublayer(media)
         self.media = media

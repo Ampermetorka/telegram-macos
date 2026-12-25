@@ -485,7 +485,6 @@ class MediaModeTestContext: AccountContextProtocol, SharedAccountContextProtocol
     func currencyContext(_ currency: CurrencyAmount.Currency) -> StarsContext { fatalError() }
     func setTemporaryPwd(_ password: String) {}
     func resetTemporaryPwd() {}
-    func isLite(_ key: LiteModeKey) -> Bool { false }
     func beginNewAuth(testingEnvironment: Bool) {}
     func switchToAccount(id: AccountRecordId, action: LaunchNavigation?) {}
     func dropCrossCall() {}

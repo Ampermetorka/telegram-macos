@@ -1,3 +1,4 @@
+import InAppSettings
 import XCTest
 @testable import ChatHistoryModel
 import Postbox
@@ -13,7 +14,8 @@ final class ChatHistoryProjectionTests: XCTestCase {
     override func setUp() {
         super.setUp()
         UITestBootstrap.install()
-        TelegramUtilsHooks.install(.init(isLite: { _ in true }))
+        LiteMode.current.enabled = true
+        addTeardownBlock { LiteMode.current.enabled = false }
     }
 
     private func makeUser(_ id: PeerId, name: String = "Alice", botFlags: BotUserInfoFlags = []) -> TelegramUser {

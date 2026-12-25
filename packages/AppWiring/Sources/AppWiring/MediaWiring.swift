@@ -3,6 +3,7 @@ import Colors
 import Foundation
 import FoundationUtils
 import ImageCanvasUI
+import InAppSettings
 import InlineStickerLayer
 import InputDataUI
 import LocalAnimations
@@ -123,7 +124,7 @@ private final class LoomMenuLottieMedia: LoomMediaContent {
     private var color: PlatformColor { tint ?? theme.colors.text }
 
     init(_ sticker: LocalAnimatedSticker) {
-        icon = MenuIconPlayer(sticker, frames: LoomMediaControl.menuIcons, playsOnHover: { !TelegramUtilsHooks.shared.isLite(.menu_animations) })
+        icon = MenuIconPlayer(sticker, frames: LoomMediaControl.menuIcons)
         super.init(context: nil)
         slot.view.layer?.addSublayer(icon.layer)
     }

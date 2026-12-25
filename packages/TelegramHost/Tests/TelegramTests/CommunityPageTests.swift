@@ -37,7 +37,6 @@ final class CommunityPageTests: XCTestCase {
             logger = .shared
             let libraries = StartLibraries(shared, window: window), environment = LoomUIEnvironment { libraries.context() }, subscriptions = DisposableSet()
             InputDataUIHooks.install(InputDataUIHooks(mainWindow: { window }, loomEnvironment: { _ in environment }))
-            TelegramUtilsHooks.install(TelegramUtilsHooks(isLite: { shared.isLite($0) }))
             subscriptions.add(accounts.signIns.start(next: { request in
                 if let account = request?.account { OfflineAccountSeed.run(folder.path, account: account, accounts: accounts, accountManager: shared.accountManager, folder: folder.path) }
             }))

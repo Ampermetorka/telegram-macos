@@ -10,14 +10,14 @@ public enum LocalAnimationLayers {
 
     public static func claims(_ element: Element) -> Bool { source(element.style.image) != nil }
 
-    public static func make(_ element: Element, menuIcons: MenuIconFrames, playsOnHover: @escaping () -> Bool) -> LoomHostedLayer? {
+    public static func make(_ element: Element, menuIcons: MenuIconFrames) -> LoomHostedLayer? {
         guard let source = source(element.style.image), let data = source.sticker.data else { return nil }
-        return layer(source, data: data, menuIcons: menuIcons, playsOnHover: playsOnHover)
+        return layer(source, data: data, menuIcons: menuIcons)
     }
 
-    static func layer(_ source: Source, data: Data, menuIcons: MenuIconFrames, playsOnHover: @escaping () -> Bool) -> LoomHostedLayer {
+    static func layer(_ source: Source, data: Data, menuIcons: MenuIconFrames) -> LoomHostedLayer {
         guard source.isMenuIcon else { return LocalAnimationLayer(source, data: data) }
-        return LocalMenuIconLayer(MenuIconPlayer(source.sticker, frames: menuIcons, playsOnHover: playsOnHover))
+        return LocalMenuIconLayer(MenuIconPlayer(source.sticker, frames: menuIcons))
     }
 
     public struct Source {

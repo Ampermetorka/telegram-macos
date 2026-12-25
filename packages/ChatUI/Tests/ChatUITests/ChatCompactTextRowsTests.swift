@@ -67,7 +67,6 @@ extension ChatHistoryMediaModeTests {
 
     func testCompactTextItemFastPathsWebpageReuseAndScheduledRepeatStamps() throws {
         let context = try sharedCardAccount()
-        TelegramUtilsHooks.install(.init(isLite: { _ in false }))
         let groupId = PeerId(namespace: Namespaces.Peer.CloudGroup, id: ._internalFromInt64Value(61))
         let group = makeChatTestGroup(id: groupId, title: "Creation Group", participantCount: 6)
         let secretId = PeerId(namespace: Namespaces.Peer.SecretChat, id: ._internalFromInt64Value(62))

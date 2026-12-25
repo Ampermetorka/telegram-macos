@@ -147,7 +147,6 @@ class EntryTestContext: AccountContextProtocol, SharedAccountContextProtocol {
     var temporaryPassword: String? { fatalError() }
     func setTemporaryPwd(_ password: String) -> Void { fatalError() }
     func resetTemporaryPwd() { fatalError() }
-    func isLite(_ key: LiteModeKey) -> Bool { fatalError() }
     var premiumIsBlocked: Bool { fatalError() }
     var contentConfig: ContentSettingsConfiguration { get { fatalError() } set { fatalError() } }
     var inAppPurchaseManager: any InAppPurchaseManagerProtocol { fatalError() }

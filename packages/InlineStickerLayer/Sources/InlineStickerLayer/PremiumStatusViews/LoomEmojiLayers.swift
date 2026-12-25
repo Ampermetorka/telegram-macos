@@ -1,5 +1,6 @@
 import Colors
 import Foundation
+import InAppSettings
 import TelegramCore
 import Postbox
 import SwiftSignalKit
@@ -114,7 +115,7 @@ public final class LoomAnimatedEmoji: LoomHostedArtwork {
     }
 
     public convenience init(_ sticker: InlineStickerItemLayer, respectsLiteMode: Bool = true) {
-        self.init(sticker) { !respectsLiteMode || !TelegramUtilsHooks.shared.isLite(.emoji) }
+        self.init(sticker) { !respectsLiteMode || !LiteMode.isLite(.emoji) }
     }
 
     private convenience init(emoji: TextInputTextCustomEmojiAttribute, size: CGSize, tint: LoomColor, context: any AccountContextProtocol,
@@ -126,7 +127,7 @@ public final class LoomAnimatedEmoji: LoomHostedArtwork {
     public static func make(_ id: String, size: CGSize, tint: LoomColor, context: any AccountContextProtocol, animated: Bool = true) -> LoomAnimatedEmoji? {
         guard let fileId = Int64(id), size.width > 0, size.height > 0 else { return nil }
         return LoomAnimatedEmoji(emoji: .init(fileId: fileId, file: nil, emoji: ""), size: size, tint: tint, context: context,
-                                 policy: animated ? .loop : .framesCount(1)) { !TelegramUtilsHooks.shared.isLite(.emoji) }
+                                 policy: animated ? .loop : .framesCount(1)) { !LiteMode.isLite(.emoji) }
     }
 
     public static func still(fileId: Int64, file: TelegramMediaFile?, size: CGSize, tint: LoomColor, context: any AccountContextProtocol) -> LoomAnimatedEmoji {

@@ -1,3 +1,4 @@
+import InAppSettings
 import PlatformServices
 import ChatHistoryModel
 import InlineStickerLayer
@@ -711,7 +712,7 @@ private enum ChatPreviewRowPlan {
             "chrome": .bool(chrome), "list": .bool(item.isList), "bubbled": .bool(item.isBubbled),
             "listHeader": .bool(item.listHeader != nil), "floatingAvatar": .bool(item.canHasFloatingPhoto),
             "premium": .bool(premium), "video": .bool(video),
-            "animationsLite": .bool(TelegramUtilsHooks.shared.isLite(.animations)),
+            "animationsLite": .bool(LiteMode.isLite(.animations)),
             "stampHeight": .double(Double(ChatCompactRowGeometry.rightHeight)), "rtl": .bool(LoomView.interfaceRightToLeft),
             "state": right?.state.map(rect) ?? .null, "read": right?.read.map(rect) ?? .null
         ])])

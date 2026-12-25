@@ -1,4 +1,5 @@
 import Foundation
+import InAppSettings
 import XCTest
 import Postbox
 import TelegramCore
@@ -19,7 +20,8 @@ final class ChatListModeRowsTests: XCTestCase {
     override func setUp() {
         super.setUp()
         UITestBootstrap.install()
-        TelegramUtilsHooks.install(.init(isLite: { _ in true }))
+        LiteMode.current.enabled = true
+        addTeardownBlock { LiteMode.current.enabled = false }
         presentation = generateTheme(palette: dayClassicPalette, cloudTheme: nil, bubbled: false, fontSize: 13, wallpaper: ThemeWallpaper(), liquidGlass: false)
     }
 

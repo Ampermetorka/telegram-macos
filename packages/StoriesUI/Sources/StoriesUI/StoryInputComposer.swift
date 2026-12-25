@@ -362,7 +362,7 @@ final class StoryInputComposer {
         }
         let size: NSSize = NSMakeSize(rect.width + 10, rect.height + 10)
         let file = storiesBundleStickerFile("premium_reaction_effect_5")
-        if TelegramUtilsHooks.shared.isLite(.emoji_effects) {
+        if LiteMode.isLite(.emoji_effects) {
             return
         }
         let fileSignal: Signal<MediaResourceData, NoError>

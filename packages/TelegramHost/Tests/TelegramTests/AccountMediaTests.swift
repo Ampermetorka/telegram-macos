@@ -12,7 +12,7 @@ import Foundation
 import HiddenChats
 import ImageDecodeXPC
 import InAppSettings
-import InputDataUI
+@testable import InputDataUI
 import IsolatedProcess
 import Localization
 import LockdownMode
@@ -990,7 +990,6 @@ final class AccountMediaTests: XCTestCase {
         LoomScreenConfiguration.missingLibrary = { _ in }
         StartTheme.install { .standart }
         AppHooks.install { nil }
-        TelegramUtilsHooks.install(TelegramUtilsHooks(isLite: { _ in false }))
         let window = PortableWindow(size: CGSize(width: 1000, height: 900)), libraries = StartLibraries(Self.shared, window: window), environment = LoomUIEnvironment { libraries.context() }
         InputDataUIHooks.install(InputDataUIHooks(mainWindow: { window }, loomEnvironment: { _ in environment }))
         installLinks(AppLinks(window: { window }))

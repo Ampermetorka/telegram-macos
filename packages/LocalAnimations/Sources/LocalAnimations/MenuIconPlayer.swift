@@ -1,5 +1,6 @@
 import Colors
 import Foundation
+import InAppSettings
 import LoomCore
 import LoomUI
 import LottiePlayer
@@ -8,15 +9,14 @@ import PlatformServices
 public final class MenuIconPlayer {
     private let sticker: LocalAnimatedSticker
     private let frames: MenuIconFrames
-    private let playsOnHover: () -> Bool
     private let player = LottieLayerPlayer(frame: CGRect(origin: .zero, size: menuIconSize))
     private var color: PlatformColor?
     private var hot = false
 
     public var layer: SimpleLayer { player.layer }
 
-    public init(_ sticker: LocalAnimatedSticker, frames: MenuIconFrames, playsOnHover: @escaping () -> Bool) {
-        (self.sticker, self.frames, self.playsOnHover) = (sticker, frames, playsOnHover)
+    public init(_ sticker: LocalAnimatedSticker, frames: MenuIconFrames) {
+        (self.sticker, self.frames) = (sticker, frames)
     }
 
     public func load(_ color: PlatformColor, scale: Int) {
@@ -32,7 +32,7 @@ public final class MenuIconPlayer {
 
     public func update(hot: Bool, color: PlatformColor, scale: Int) {
         defer { self.hot = hot }
-        guard hot, !self.hot, playsOnHover(), sticker.skinMenuIcon == nil else { return }
+        guard hot, !self.hot, !LiteMode.isLite(.menu_animations), sticker.skinMenuIcon == nil else { return }
         if player.animation != nil {
             if player.currentState != .playing { player.playAgain() }
         } else if let animation = frames.animation(sticker, color: color, scale: scale) {

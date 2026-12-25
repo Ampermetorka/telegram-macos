@@ -291,14 +291,6 @@ open class AccountContextCore<Shared: SharedAccountContextProtocol> {
     }
     #endif
 
-    public func isLite(_ key: LiteModeKey = .any) -> Bool {
-        #if !SHARE
-        return sharedContext.isLite(key)
-        #else
-        return false
-        #endif
-    }
-
     public func addRecentlyUsedPeer(peerId: PeerId) {
         recentlyPeerUsed = [peerId] + recentlyPeerUsed.filter { $0 != peerId }
     }

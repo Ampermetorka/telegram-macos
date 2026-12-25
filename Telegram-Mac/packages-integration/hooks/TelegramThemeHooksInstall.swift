@@ -30,5 +30,4 @@ func installTelegramThemeHooks() {
             return .standart
         }
     ))
-    installTelegramUtilsHooks()
 }

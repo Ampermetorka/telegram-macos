@@ -59,10 +59,6 @@ public protocol AccountContextProtocol: AnyObject {
     var debug: Bool { get }
     var premiumProductsAndPrice: ([PremiumGiftProduct], (Int64, NSDecimalNumber)) { get }
     func currencyContext(_ currency: CurrencyAmount.Currency) -> StarsContext
-    #endif
-    func isLite(_ key: LiteModeKey) -> Bool
-
-    #if !SHARE
     var premiumIsBlocked: Bool { get }
     var contentConfig: ContentSettingsConfiguration { get set }
     var inAppPurchaseManager: any InAppPurchaseManagerProtocol { get }
@@ -76,12 +72,13 @@ public protocol AccountContextProtocol: AnyObject {
     #endif
 }
 
-#if !SHARE
 public extension AccountContextProtocol {
+    func isLite(_ key: LiteModeKey) -> Bool { LiteMode.isLite(key) }
+    #if !SHARE
     func limit(_ limit: PremiumLimit) -> Int { premiumLimits.value(limit, premium: isPremium) }
     func updateGlobalPeer() { _ = (globalPeerHandler.get() |> take(1)).start(next: { [weak self] in self?.globalPeerHandler.set(.single($0)) }) }
+    #endif
 }
-#endif
 
 private final class AccountPeerObservation {
     typealias Trial = AudioTranscription.TrialState

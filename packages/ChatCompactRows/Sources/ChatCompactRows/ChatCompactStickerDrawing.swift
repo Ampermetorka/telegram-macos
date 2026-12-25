@@ -1,6 +1,7 @@
 import Foundation
 import ChatCore
 import ChatDrawnRows
+import InAppSettings
 import InputTextView
 import TelegramTheme
 import TelegramUtils
@@ -132,7 +133,7 @@ extension ChatCompactStickerItem {
         result.regions += chrome.regions
         result.families.formUnion(chrome.families)
         result.insertAnchor = (leading ? geometry.bubble.minX : oldWidth - 20) / oldWidth
-        result.animatesInsert = isBubbled && !TelegramUtilsHooks.shared.isLite(.animations)
+        result.animatesInsert = isBubbled && !LiteMode.isLite(.animations)
         return result
     }
 }

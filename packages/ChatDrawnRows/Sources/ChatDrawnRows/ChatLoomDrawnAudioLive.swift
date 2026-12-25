@@ -1,4 +1,5 @@
 import InlineStickerLayer; import InputDataUI
+import InAppSettings
 import PlatformServices
 import ChatCore
 import TelegramHelpers
@@ -247,7 +248,7 @@ public final class ChatLoomDrawnAudioLive: APDelegate {
     }
 
     private func preload(_ entry: Tracked) {
-        guard !TelegramUtilsHooks.shared.isLite(.any) else { return }
+        guard !LiteMode.isLite(.any) else { return }
         let reference = FileMediaReference.message(message: MessageReference(entry.message), media: entry.file)
         entry.open.set(fetchedMediaResource(mediaBox: context.account.postbox.mediaBox, userLocation: reference.userLocation, userContentType: reference.userContentType, reference: reference.resourceReference(entry.file.resource), range: (0 ..< 500 * 1024, .default), statsCategory: .audio).start())
     }
@@ -946,7 +947,7 @@ final class ChatLoomRoundVideoLayer: LoomHostedArtwork {
     }
 
     static func pointerMoved() {
-        guard live.count != 0, TelegramUtilsHooks.shared.isLite(.video) else { return }
+        guard live.count != 0, LiteMode.isLite(.video) else { return }
         #if canImport(ObjectiveC)
         let players = live.objectEnumerator()?.allObjects as? [ChatLoomRoundVideoLayer] ?? []
         #else
@@ -1039,7 +1040,7 @@ final class ChatLoomRoundVideoLayer: LoomHostedArtwork {
         let audio = APController.current(context)
         let timebase = audio?.currentSong?.stableId == .message(message) ? audio?.timebase : nil
         let next = RoundVideoPlayback(data: data, clock: timebase, playable: isPlayable,
-                                      autoplay: !TelegramUtilsHooks.shared.isLite(.video) || containsPointer(exposed: false))
+                                      autoplay: !LiteMode.isLite(.video) || containsPointer(exposed: false))
         player.set(data: next.data, timebase: timebase)
         if next.needsReset(after: playback, forced: forceTimebaseReset) {
             player.reset(with: timebase)

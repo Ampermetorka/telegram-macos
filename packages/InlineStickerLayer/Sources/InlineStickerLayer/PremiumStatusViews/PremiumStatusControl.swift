@@ -1,3 +1,4 @@
+import InAppSettings
 import InputDataUI
 import LoomCore
 import PlatformServices; import Colors; import FoundationUtils
@@ -224,7 +225,7 @@ public final class PremiumStatusLayer {
             return nil
         }
         let current = cached ?? PremiumStatusLayer()
-        current.set(peer, account: account, inlinePacksContext: inlinePacksContext, left: left, color: color, isSelected: isSelected, isBig: isBig, animated: animated, playTwice: playTwice, isLite: TelegramUtilsHooks.shared.isLite(.emoji), autoupdate: autoupdate)
+        current.set(peer, account: account, inlinePacksContext: inlinePacksContext, left: left, color: color, isSelected: isSelected, isBig: isBig, animated: animated, playTwice: playTwice, isLite: LiteMode.isLite(.emoji), autoupdate: autoupdate)
         return current
     }
 }

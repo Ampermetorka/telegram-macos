@@ -230,7 +230,6 @@ final class SeveralAccountsTests: OfflineAccountsTestCase {
         addTeardownBlock { Platform.install(usual) }
         InputDataUIHooks.install(InputDataUIHooks(mainWindow: { [window] in window }, loomEnvironment: { _ in environment }))
         TelegramPeerAvatars.install()
-        TelegramUtilsHooks.install(TelegramUtilsHooks(isLite: { host.isLite($0) }))
         installCalls(shared: { host }, accountContext: { $0 == account.id ? context : nil }, activeWindow: { [window] in window })
         AppHooks.install { nil }
         let calling = AppHooks.navigation.startPhoneCall(context, person(9), false)

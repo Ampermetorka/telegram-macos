@@ -83,7 +83,6 @@ extension ChatHistoryMediaModeTests {
     }
 
     func sharedCardAccount() throws -> MediaModeTestContext {
-        TelegramUtilsHooks.install(.init(isLite: { _ in false }))
         if let cachedCardAccount { return cachedCardAccount }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
