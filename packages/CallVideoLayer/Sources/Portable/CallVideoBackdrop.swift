@@ -11,78 +11,87 @@ enum CallVideoBackdrop {
     private static let brightness = 0.7
     private static let saturation = 1.3
     private static let overlay = 0.2
+    private static let blurStops = (0 ..< side).flatMap { place in
+        zip(offsets, weights).map { offset, weight in
+            let at = Double(place) + offset - 0.5, first = at.rounded(.down), share = at - first
+            return (first: near(Int(first), side), second: near(Int(first) + 1, side), firstShare: (1 - share) * 0.5 * (weight * dimming), secondShare: share * 0.5 * (weight * dimming))
+        }
+    }
 
     static func pixels(of picture: CallVideoBitmap) -> [UInt8] {
         let small = downscaled(picture.bytes, picture.width, picture.height)
         return toned(blurred(blurred(small, across: true), across: false))
     }
 
-    private static func sample(_ pixels: [UInt8], _ width: Int, _ height: Int, _ x: Double, _ y: Double, _ result: inout (Double, Double, Double), weight: Double) {
-        let left = (x - 0.5).rounded(.down), top = (y - 0.5).rounded(.down)
-        let across = x - 0.5 - left, down = y - 0.5 - top
-        func clamped(_ value: Double, _ length: Int) -> Int { min(length - 1, max(0, Int(value))) }
-        for (row, rowWeight) in [(clamped(top, height), 1 - down), (clamped(top + 1, height), down)] {
-            for (column, columnWeight) in [(clamped(left, width), 1 - across), (clamped(left + 1, width), across)] {
-                let at = (row * width + column) * 4
-                let share = rowWeight * columnWeight * weight
-                result.0 += Double(pixels[at]) * share
-                result.1 += Double(pixels[at + 1]) * share
-                result.2 += Double(pixels[at + 2]) * share
+    private static func near(_ index: Int, _ length: Int) -> Int { min(length - 1, max(0, index)) }
+
+    private static func rounded(_ value: Double) -> Int {
+        let whole = Int(value)
+        return value - Double(whole) >= 0.5 ? whole + 1 : whole
+    }
+
+    private static func stops(_ length: Int) -> [[(index: Int, weight: UInt32)]] {
+        (0 ..< side).map { place in
+            (0 ..< taps).flatMap { tap in
+                let at = (place * taps * 2 + tap * 2 + 1) * length - side * taps
+                let first = at >> 10, share = UInt32(at & 1023)
+                return [(near(first, length), 1024 - share), (near(first + 1, length), share)]
             }
         }
     }
 
-    private static func byte(_ value: Double) -> UInt8 { UInt8(min(255, max(0, value.rounded()))) }
+    private static func downscaled(_ pixels: [UInt8], _ width: Int, _ height: Int) -> [SIMD4<Double>] {
+        let columns = stops(width)
+        return stops(height).flatMap { rows in
+            var sums = [UInt32](repeating: 0, count: width * 4)
+            for (row, weight) in rows {
+                let base = row * width * 4
+                for index in 0 ..< width * 4 { sums[index] &+= UInt32(pixels[base + index]) &* weight }
+            }
+            return columns.map { taps in
+                var color = SIMD4<UInt32>(repeating: 1 << 23)
+                for (column, weight) in taps {
+                    let at = column * 4
+                    color &+= SIMD4(sums[at], sums[at + 1], sums[at + 2], 0) &* weight
+                }
+                return SIMD4<Double>(color &>> 24)
+            }
+        }
+    }
 
-    private static func each(_ make: (Int, Int) -> (Double, Double, Double)) -> [UInt8] {
-        var result = [UInt8](repeating: 255, count: side * side * 4)
-        for y in 0 ..< side {
-            for x in 0 ..< side {
-                let (red, green, blue) = make(x, y)
-                let at = (y * side + x) * 4
-                (result[at], result[at + 1], result[at + 2]) = (byte(red), byte(green), byte(blue))
+    private static func blurred(_ pixels: [SIMD4<Double>], across: Bool) -> [SIMD4<Double>] {
+        let stops = blurStops, step = across ? 1 : side, lineStep = across ? side : 1
+        var result = pixels
+        for line in 0 ..< side {
+            let near = max(0, line - 1) * lineStep, far = line * lineStep
+            for place in 0 ..< side {
+                var sum = SIMD4<Double>.zero
+                for index in place * offsets.count ..< (place + 1) * offsets.count {
+                    let stop = stops[index], first = stop.first &* step, second = stop.second &* step
+                    let topRight = pixels[near &+ second] * stop.secondShare, bottomLeft = pixels[far &+ first] * stop.firstShare
+                    sum += pixels[near &+ first] * stop.firstShare
+                    sum += across ? topRight : bottomLeft
+                    sum += across ? bottomLeft : topRight
+                    sum += pixels[far &+ second] * stop.secondShare
+                }
+                result[far + place * step] = SIMD4(Double(rounded(sum.x)), Double(rounded(sum.y)), Double(rounded(sum.z)), 0)
             }
         }
         return result
     }
 
-    private static func downscaled(_ pixels: [UInt8], _ width: Int, _ height: Int) -> [UInt8] {
-        let weight = 1 / Double(taps * taps)
-        return each { x, y in
-            var sum = (0.0, 0.0, 0.0)
-            for row in 0 ..< taps {
-                for column in 0 ..< taps {
-                    let across = (Double(x) + (Double(column) + 0.5) / Double(taps)) / Double(side)
-                    let down = (Double(y) + (Double(row) + 0.5) / Double(taps)) / Double(side)
-                    sample(pixels, width, height, across * Double(width), down * Double(height), &sum, weight: weight)
-                }
-            }
-            return sum
-        }
-    }
-
-    private static func blurred(_ pixels: [UInt8], across: Bool) -> [UInt8] {
-        each { x, y in
-            var sum = (0.0, 0.0, 0.0)
-            for (offset, weight) in zip(offsets, weights) {
-                sample(pixels, side, side, Double(x) + (across ? offset : 0), Double(y) + (across ? 0 : offset), &sum, weight: weight * dimming)
-            }
-            return sum
-        }
-    }
-
-    private static func toned(_ pixels: [UInt8]) -> [UInt8] {
-        each { x, y in
-            let at = (y * side + x) * 4
-            let color = (Double(pixels[at]) / 255, Double(pixels[at + 1]) / 255, Double(pixels[at + 2]) / 255)
-            let high = max(color.0, color.1, color.2), low = min(color.0, color.1, color.2)
-            let value = min(1, max(0, high * brightness))
+    private static func toned(_ pixels: [SIMD4<Double>]) -> [UInt8] {
+        var result = [UInt8](repeating: 255, count: pixels.count * 4)
+        for (index, pixel) in pixels.enumerated() {
+            let color = pixel / 255
+            let high = max(color.x, color.y, color.z), low = min(color.x, color.y, color.z)
             let chroma = high > 0 ? min(1, (high - low) / high * saturation) : 0
-            func channel(_ component: Double) -> Double {
-                let distance = high > low ? (high - component) / (high - low) : 0
-                return min(1, value * (1 - chroma * distance) + overlay) * 255
-            }
-            return (channel(color.0), channel(color.1), channel(color.2))
+            let distance = high > low ? (high - color) / (high - low) : .zero
+            let shown = (high * brightness * (1 - chroma * distance) + overlay) * 255
+            result[index * 4] = UInt8(rounded(shown.x))
+            result[index * 4 + 1] = UInt8(rounded(shown.y))
+            result[index * 4 + 2] = UInt8(rounded(shown.z))
         }
+        return result
     }
 }
