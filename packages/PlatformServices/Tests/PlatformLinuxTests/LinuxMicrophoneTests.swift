@@ -5,6 +5,7 @@ import XCTest
 
 final class LinuxMicrophoneTests: XCTestCase {
     private final class FakeBus: LinuxMicrophoneBus, PlatformObservation {
+        var sampleRate = 48_000
         var asked: [UInt32?] = []
         var closed = 0
         var refusal: PlatformMicrophoneError?
@@ -48,6 +49,11 @@ final class LinuxMicrophoneTests: XCTestCase {
         queue.async { microphone.stop(); stopped.fulfill() }
         wait(for: [stopped], timeout: 3)
         XCTAssertEqual(bus.closed, 1)
+    }
+
+    func testTheRateOfTheServerIsKept() throws {
+        bus.sampleRate = 16_000
+        XCTAssertEqual(try start().sampleRate, 16_000)
     }
 
     func testTheDefaultMicrophoneIsLeftToTheServer() throws {

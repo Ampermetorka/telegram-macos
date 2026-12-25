@@ -8,7 +8,7 @@ import PlatformLinux
 public enum StartCallSound {
     public static func make() -> PlatformCallSound? {
         #if os(Linux)
-        let native = LinuxNativeCallSound(
+        let host = LinuxCallSoundHost(
             served: client_call_sound_served,
             open: client_call_sound_open,
             read: { id, samples, waitMilliseconds in
@@ -21,7 +21,7 @@ public enum StartCallSound {
             take: { id, samples in client_microphone_take(id, &samples, samples.count) },
             close: client_microphone_close
         )
-        return LinuxCallSound(native: native, microphone: LinuxCaptureDevices.hostMicrophone ?? microphone)
+        return DesktopCallSound(host: host, devices: LinuxCaptureDevices(microphone: LinuxCaptureDevices.hostMicrophone ?? microphone))
         #else
         return nil
         #endif
