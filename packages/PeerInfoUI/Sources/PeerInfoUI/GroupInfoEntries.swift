@@ -101,7 +101,6 @@ private func prepareChatAndInfo<Context: AccountContextProtocol>(peer: Peer, con
 
 final class GroupInfoArguments<Context: AccountContextProtocol>: PeerInfoManagedArguments<Context> {
     private let addMemberDisposable = MetaDisposable()
-    private let reportPeerDisposable = MetaDisposable()
 
     func visibilitySetup() {
         manageStep?(.changeType)
@@ -135,26 +134,22 @@ final class GroupInfoArguments<Context: AccountContextProtocol>: PeerInfoManaged
     }
 
     func report() {
-        let context = self.context
-        let peerId = self.peerId
+        let context = self.context, peerId = self.peerId
         let pendingWork = PeerInfoWork.current
-        let report = PeerInfoUIHooks.shared.selectReportReason(context) |> map { value -> (LoomScreenHost?, ReportReasonValue) in
-            if case .fake = value.reason { return (nil, value) }
-            return (LoomScreens.controller("chat.screen", context: context, state: ["peerId": .int(Int(peerId.toInt64()))], native: ["action": ChatInitialAction.selectToReport(reason: value) as Any]) as? LoomScreenController, value)
-        } |> deliverOnMainQueue
-        reportPeerDisposable.set(report.start(next: { [weak self] controller, value in
-            if let controller {
-                self?.pushViewController(controller)
-            } else {
-                let notice = self?.notice
-                LoomScreens.open("report.details", context: context, state: ["comment": .string(value.comment)], presentation: .modal) { result in
-                    guard let comment = result.asString else { return }
-                    _ = peerInfoWork(context.engine.peers.reportPeer(peerId: peerId, reason: value.reason, message: comment), work: pendingWork, window: context.window).start(completed: {
-                        notice?("channelReported", [])
-                    })
-                }
+        LoomScreens.open("report.reason", context: context, presentation: .modal) { [weak self] result in
+            guard let self, let value = peerInfoReportReason(result) else { return }
+            if value.reason != .fake, let chat = LoomScreens.controller("chat.screen", context: context, state: ["peerId": .int(Int(peerId.toInt64()))], native: ["action": ChatInitialAction.selectToReport(reason: value) as Any]) as? LoomScreenController {
+                self.pushViewController(chat)
+                return
             }
-        }))
+            let notice = self.notice
+            LoomScreens.open("report.details", context: context, state: ["comment": .string(value.comment)], presentation: .modal) { result in
+                guard let comment = result.asString else { return }
+                _ = peerInfoWork(context.engine.peers.reportPeer(peerId: peerId, reason: value.reason, message: comment), work: pendingWork, window: context.window).start(completed: {
+                    notice("channelReported", [])
+                })
+            }
+        }
     }
 
     func preHistorySetup() {
@@ -288,7 +283,6 @@ final class GroupInfoArguments<Context: AccountContextProtocol>: PeerInfoManaged
     deinit {
         addMemberDisposable.dispose()
         updatePhotoDisposable.dispose()
-        reportPeerDisposable.dispose()
         visibilitySetupDisposable.dispose()
     }
 }

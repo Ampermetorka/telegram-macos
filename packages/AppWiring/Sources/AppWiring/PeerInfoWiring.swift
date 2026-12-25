@@ -1,7 +1,6 @@
 import AppAnalytics
 import AvatarEditorUI
 import CallsUI
-import CaptureExclusion
 import ChatHistoryModel
 import ChatListUI
 import ChatUI
@@ -9,12 +8,10 @@ import Colors
 import FeatureScreensUI
 import Foundation
 import GroupCallScreenUI
-import InAppSettings
 import InputDataUI
 import LoomUI
 import PeerInfoUI
 import PeerMediaUI
-import PeerModerationUI
 import PlatformServices
 import Postbox
 import StarsUI
@@ -43,12 +40,7 @@ extension StoryMediaSession: @retroactive PeerMediaMyStoriesPage, @retroactive P
 
 public extension AppHooks {
     static func installProfile<Context: AppAccountContext>(_: Context.Type, extend: (inout PeerInfoUIHooks) -> Void = { _ in }) {
-        var hooks = PeerInfoUIHooks(showProfileMusicPlayerList: showProfileMusic, activeProfileMusic: { context, peerId in
-            guard let controller = profileMusic(APController.current(context), peerId: peerId, context) else { return nil }
-            var playing: TelegramMediaFile?
-            if let entry = controller.currentSong?.entry, case let .savedMusic(reference, _) = entry { playing = reference.media }
-            return (controller.currentState, controller.profileMusicContext, playing)
-        })
+        var hooks = PeerInfoUIHooks()
         hooks.members = { context, source in
             guard let context = context as? any AppAccountContext else { return nil }
             let manager = context.peerChannelMemberCategoriesContextsManager
@@ -58,26 +50,6 @@ public extension AppHooks {
                 refresh: { [weak source] in source?.refresh($0, run: $1) },
                 remove: { [weak source] in source?.remove($0, peer: $1, request: $2, failed: $3) },
                 ban: { manager.updateMemberBannedRights(peerId: peerId, memberId: $0, bannedRights: TelegramChatBannedRights(flags: [.banReadMessages], untilDate: Int32.max)) })
-        }
-        hooks.startProfileMusic = { context, peer, profileSavedMusic, musicFile, savedMusic in
-            let controller = APProfileSavedController(context: context, peer: peer, profileMusicContext: profileSavedMusic, selectedFile: musicFile, baseRate: FastSettings.playingMusicRate, volume: FastSettings.volumeRate)
-            controller.show()
-            controller.start()
-            showProfileMusic(context, peer, musicFile, savedMusic, profileSavedMusic)
-        }
-        hooks.profileMusicPlayback = { context, peerId in
-            playingInProfile(context) |> mapToSignal { [weak context] controller in
-                context.flatMap { profileMusic(controller, peerId: peerId, $0) }?.playbackPlayer ?? .single(nil)
-            }
-        }
-        hooks.profileMusicTrack = { context, peerId in
-            playingInProfile(context) |> deliverOnMainQueue |> mapToSignal { [weak context] controller -> Signal<ProfileMusicTrack?, NoError> in
-                guard let context, let controller = profileMusic(controller, peerId: peerId, context) else { return .single(nil) }
-                return controller.playbackPlayer |> deliverOnMainQueue |> mapToSignal { [weak controller] player -> Signal<ProfileMusicTrack?, NoError> in
-                    guard let player, case let .savedMusic(reference, _)? = controller?.currentSong?.entry else { return .single(nil) }
-                    return player.status |> map { ProfileMusicTrack(file: reference.media, playing: $0.status == .playing && $0.generationTimestamp > 0) }
-                }
-            }
         }
         hooks.makeVoiceChat = openVoiceChat
         hooks.startPhoneCall = { context, peerId, isVideo in
@@ -95,7 +67,6 @@ public extension AppHooks {
         }
         hooks.makeMediaPhotosPage = { PeerMediaPhotosPage() }
         hooks.openForum = { ForumUI.open($0, addition: $1, context: $2) }
-        hooks.selectReportReason = reportReasonSelector(context:)
         hooks.selectVideoAvatar = { context, path, localize, signal, confirm in
             selectVideoAvatar(context: context, path: path, localize: localize, signal: { signal($0 |> map(profileVideoAvatarState)) }, confirm: confirm)
         }
@@ -120,9 +91,6 @@ public extension AppHooks {
             (context as? any AppAccountContext)?.loomAppData.profileMediaSources(peer: peer, bot: bot, archive: archive)
         }
         hooks.selectionRestriction = MessageActionsRestriction.text
-        hooks.addCaptureExclusion = { accountCaptureExclusionManager(for: $0)?.addExclusion(for: $1, view: $2) }
-        hooks.removeCaptureExclusion = { if let token = $1 as? CaptureExclusionManager.Token { accountCaptureExclusionManager(for: $0)?.removeExclusion(token, for: $2) } }
-        hooks.diceAnimationEffect = { ($0 as? any AppAccountContext)?.diceCache.animationEffect(for: $1) ?? .single([]) }
         extend(&hooks)
         PeerInfoUIHooks.install(hooks)
         register(.peerInfoMakeInviteLinksManager, or: nil) { context, peerId in
@@ -185,18 +153,6 @@ func peerMediaProfileColors(_ arguments: LoomScreenArguments) -> Signal<PeerMedi
     let colors: Signal<PeerInfoRowTheme?, NoError> = arguments.native("colors") ?? .single(nil)
     return colors |> map { $0.map { PeerMediaProfileColors(backgroundColor: $0.backgroundColor, textColor: $0.textColor, accentColor: $0.accentColor, borderColor: $0.borderColor, grayForeground: $0.grayForeground,
                                                            grayTextColor: $0.grayTextColor, selectedImage: $0.selectedImage, unselectedImage: $0.unselectedImage) } }
-}
-
-private func playingInProfile(_ context: any AccountContextProtocol) -> Signal<APController?, NoError> { (context.sharedContext as? AppShared)?.inlineAudioController ?? .single(nil) }
-
-private func profileMusic(_ controller: APController?, peerId: PeerId, _ context: any AccountContextProtocol) -> APProfileSavedController? {
-    guard let controller = controller as? APProfileSavedController, controller.peer.id == peerId, controller.account.id == context.account.id else { return nil }
-    return controller
-}
-
-private func showProfileMusic(_ context: any AccountContextProtocol, _ peer: EnginePeer, _ musicFile: TelegramMediaFile, _: ProfileSavedMusicContext.State?, _ profileSavedMusic: ProfileSavedMusicContext) {
-    guard let controller = APController.current(context) as? APProfileSavedController, controller.profileMusicContext === profileSavedMusic, controller.account.id == context.account.id else { return }
-    LoomScreens.present("audio.profileplayer", context: context, native: ["player": controller, "profile": (peer, musicFile)])
 }
 
 private func profileVideoAvatarState(_ state: VideoAvatarGeneratorState) -> PeerInfoVideoAvatarState {

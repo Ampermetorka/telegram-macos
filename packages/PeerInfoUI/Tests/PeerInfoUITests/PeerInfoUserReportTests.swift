@@ -1,3 +1,4 @@
+import LoomCore
 import XCTest
 import Postbox
 import TelegramCore
@@ -30,6 +31,20 @@ final class PeerInfoUserReportTests: XCTestCase {
     func testServiceAccountsAreExcluded() {
         for id: Int64 in [777000, 333000, 489000, 708513] {
             XCTAssertNil(peerInfoUserReportTarget(user(id), accountPeerId: accountId))
+        }
+    }
+
+    func testEveryReasonOfTheReportPageIsKnown() throws {
+        let page = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../PeerModerationUI/Sources/PeerModerationUI/Loom/report.reason.loom")
+        let ids = try String(contentsOf: page, encoding: .utf8).components(separatedBy: "\"kind\": \"action\", \"id\": \"").dropFirst().map { String($0.prefix { $0 != "\"" }) }
+        XCTAssertEqual(ids.count, 9)
+        XCTAssertEqual(Set(ids.compactMap { peerInfoReportReason(.list([.string($0), "Text"]))?.reason }.map { "\($0)" }).count, ids.count)
+        XCTAssertEqual(peerInfoReportReason(.list(["fake", "Text"])), .init(reason: .fake, comment: "Text"))
+    }
+
+    func testAnotherResultIsNoReason() {
+        for result: Value in [.null, "spam", .list(["spam"]), .list(["unknown", ""]), .list(["spam", .null])] {
+            XCTAssertNil(peerInfoReportReason(result))
         }
     }
 }

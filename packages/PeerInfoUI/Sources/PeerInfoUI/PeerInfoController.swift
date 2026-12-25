@@ -1,4 +1,5 @@
 import ChatCore
+import ChatMessageContent
 import Strings
 import Foundation
 import FoundationUtils
@@ -994,7 +995,7 @@ public final class PeerInfoSession<Context: AccountContextProtocol> {
             } |> take(1) |> deliverOnMainQueue
         } ?? .single([])
 
-        _ = (combineLatest(PeerInfoUIHooks.shared.diceAnimationEffect(context, emoji) |> take(1), yearStickers) |> deliverOnMainQueue).startStandalone(next: { [weak item, weak self] values, yearStickers in
+        _ = (combineLatest(context.diceCache.animationEffect(for: emoji) |> take(1), yearStickers) |> deliverOnMainQueue).startStandalone(next: { [weak item, weak self] values, yearStickers in
             guard let file = values.first, let itemView = item?.view?.view else { return }
             let effect = InlineStickerItemLayer(account: context.account, file: file.2, size: NSMakeSize(300, 300), playPolicy: .onceEnd)
             effect.superview = self?.page?.view

@@ -1,4 +1,5 @@
 import AppAnalytics
+import CaptureExclusion
 import ChatCore
 import ChatHistoryModel
 import ChatModeTypes
@@ -98,7 +99,7 @@ final class PeerMediaPages<Context: AccountContextProtocol> {
     private var selectedIds: Set<MessageId>?
     private var selecting = false
     private var isCaptureProtected = false
-    private var captureToken: Any?
+    private var captureToken: CaptureExclusionManager.Token?
     private weak var captureWindow: PlatformWindow?
     var navigationProvider: () -> LoomNavigationHost? = { nil }
     var screenProvider: () -> LoomScreenController? = { nil }
@@ -926,13 +927,13 @@ final class PeerMediaPages<Context: AccountContextProtocol> {
         let view = isProfileIntended ? profileScreen?.view : screen?.view
         let window = isProfileIntended ? view?.window as? HandlerWindow : screen?.window
         guard let view, let window else { return }
-        captureToken = PeerInfoUIHooks.shared.addCaptureExclusion(context, window, view)
+        captureToken = accountCaptureExclusionManager(for: context)?.addExclusion(for: window, view: view)
         captureWindow = window
     }
 
     private func removeCaptureExclusion() {
         if let token = captureToken, let window = captureWindow {
-            PeerInfoUIHooks.shared.removeCaptureExclusion(context, token, window)
+            accountCaptureExclusionManager(for: context)?.removeExclusion(token, for: window)
         }
         captureToken = nil
         captureWindow = nil

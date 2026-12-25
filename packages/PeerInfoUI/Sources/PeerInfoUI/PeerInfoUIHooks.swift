@@ -70,11 +70,6 @@ public typealias PeerInfoMediaSources = (
 public struct PeerInfoUIHooks {
     public var profileMedia: ((any AccountContextProtocol, PeerId, Bool, Bool) -> PeerInfoMediaSources?)?
     public var members: ((any AccountContextProtocol, any ProfileMemberSource) -> (key: String, close: () -> Void)?)?
-    public let showProfileMusicPlayerList: (any AccountContextProtocol, EnginePeer, TelegramMediaFile, ProfileSavedMusicContext.State?, ProfileSavedMusicContext) -> Void
-    public var startProfileMusic: (any AccountContextProtocol, EnginePeer, ProfileSavedMusicContext, TelegramMediaFile, ProfileSavedMusicContext.State?) -> Void = { _, _, _, _, _ in }
-    public var profileMusicPlayback: (any AccountContextProtocol, PeerId) -> Signal<MediaPlayer?, NoError> = { _, _ in .single(nil) }
-    public var profileMusicTrack: (any AccountContextProtocol, PeerId) -> Signal<ProfileMusicTrack?, NoError> = { _, _ in .single(nil) }
-    public let activeProfileMusic: (any AccountContextProtocol, PeerId) -> (state: ProfileSavedMusicContext.State?, context: ProfileSavedMusicContext, playing: TelegramMediaFile?)?
     public var makeVoiceChat: (any AccountContextProtocol, PeerId, CachedChannelData.ActiveCall?, PeerId?) -> Void = { _, _, _, _ in }
     public var startPhoneCall: (any AccountContextProtocol, PeerId, Bool) -> Signal<Void, NoError> = { _, _, _ in .complete() }
     public var addBotAsMember: (any AccountContextProtocol, Peer, Peer, @escaping (PeerId) -> Void, @escaping (String) -> Void) -> Void = { _, _, _, _, _ in }
@@ -83,7 +78,6 @@ public struct PeerInfoUIHooks {
     public var makeMediaPhotosPage: () -> (any PeerInfoMediaPhotosSearchable)? = { nil }
 
     public var openForum: (PeerId, Bool, any AccountContextProtocol) -> Void = { _, _, _ in }
-    public var selectReportReason: (any AccountContextProtocol) -> Signal<ReportReasonValue, NoError> = { _ in .complete() }
     public var showAvatarConstructor: (any AccountContextProtocol, @escaping (Signal<LoomPixelImage, NoError>) -> Void, @escaping (Signal<PeerInfoVideoAvatarState, NoError>) -> Void) -> Void = { _, _, _ in }
     public var selectVideoAvatar: (any AccountContextProtocol, String, String, @escaping (Signal<PeerInfoVideoAvatarState, NoError>) -> Void, ((Signal<URL, NoError>, @escaping () -> Void) -> Void)?) -> Void = { _, _, _, _, _ in }
     public var isChatControllerForPeer: (LoomScreenHost?, PeerId, Bool) -> Bool = { _, _, _ in false }
@@ -92,15 +86,8 @@ public struct PeerInfoUIHooks {
     public var showInlineAudioPlayerInChat: (LoomNavigationHost, APController) -> Bool = { _, _ in false }
     public var selectionRestriction: (ChatPresentationInterfaceState) -> String = { _ in "" }
     public var makeBotProfileWidgetRow: (NSSize, AnyHashable, any AccountContextProtocol, TelegramUser, BotProfileWidget, @escaping (PeerId, Bool, MessageId?, ChatInitialAction?) -> Void) -> HostedRowItem? = { _, _, _, _, _, _ in nil }
-    public var addCaptureExclusion: (any AccountContextProtocol, PlatformWindow, PlatformHost) -> Any? = { _, _, _ in nil }
-    public var removeCaptureExclusion: (any AccountContextProtocol, Any, PlatformWindow) -> Void = { _, _, _ in }
-    public var diceAnimationEffect: (any AccountContextProtocol, String) -> Signal<[(String, Data?, TelegramMediaFile)], NoError> = { _, _ in .single([]) }
 
-    public init(showProfileMusicPlayerList: @escaping (any AccountContextProtocol, EnginePeer, TelegramMediaFile, ProfileSavedMusicContext.State?, ProfileSavedMusicContext) -> Void,
-                activeProfileMusic: @escaping (any AccountContextProtocol, PeerId) -> (state: ProfileSavedMusicContext.State?, context: ProfileSavedMusicContext, playing: TelegramMediaFile?)?) {
-        self.showProfileMusicPlayerList = showProfileMusicPlayerList
-        self.activeProfileMusic = activeProfileMusic
-    }
+    public init() {}
 
     public private(set) static var shared = placeholder
 
@@ -122,8 +109,5 @@ public struct PeerInfoUIHooks {
         PeerInfoSession<Context>.push(navigation: context.bindings.rootNavigation(), context: context, peerId: input.0, mediaMode: .gifts, shake: false, starGiftsProfile: input.1)
     }
 
-    public static let placeholder = PeerInfoUIHooks(showProfileMusicPlayerList: { _, _, _, _, _ in
-    }, activeProfileMusic: { _, _ in
-        nil
-    })
+    public static let placeholder = PeerInfoUIHooks()
 }

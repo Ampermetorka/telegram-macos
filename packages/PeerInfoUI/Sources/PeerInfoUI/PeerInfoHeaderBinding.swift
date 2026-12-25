@@ -228,9 +228,7 @@ final class PeerInfoProfileHeader<Context: AccountContextProtocol>: PeerInfoRowI
     func openWalletBalance(morphSource: (() -> LoomHost?)? = nil) { if #available(macOS 10.15, *), let peer { PeerInfoAppActions.showPeerBalanceObserved(context, peer, morphSource, analyticsContext: arguments.captureAnalyticsContext()) } }
     func openProfileMusic() {
         guard let profileSavedMusic, let musicFile, let peer = peer.flatMap(EnginePeer.init) else { return }
-        if let active = PeerInfoUIHooks.shared.activeProfileMusic(context, peer.id) {
-            PeerInfoUIHooks.shared.showProfileMusicPlayerList(context, peer, active.playing ?? musicFile, active.state, active.context)
-        } else { PeerInfoUIHooks.shared.startProfileMusic(context, peer, profileSavedMusic, musicFile, savedMusic) }
+        openProfileMusicPlayer(context: context, peer: peer, music: profileSavedMusic, file: musicFile)
     }
     func openPeerStory() {
         guard let peerId = peer?.id else { return }

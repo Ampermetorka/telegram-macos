@@ -420,7 +420,7 @@ final class ProfileGiftOrbitDriver {
         musicPeerId = peer.id
         let subscription = MetaDisposable()
         musicSubscription.set(subscription)
-        subscription.set((PeerInfoUIHooks.shared.profileMusicPlayback(context, peer.id)
+        subscription.set((profileMusicPlayback(context: context, peerId: peer.id)
         |> distinctUntilChanged(isEqual: { $0 === $1 })
         |> deliverOnMainQueue).start(next: { [weak self] player in
             self?.music.setPlayer(player)

@@ -47,6 +47,8 @@
   "ChatCore -> TelegramScreenBackend": "Opens the shared people picker itself instead of through a closure of the Mac app",
   "ChatListUI -> TelegramScreenBackend": "Opens the shared people picker itself instead of through a closure of the Mac app",
   "FeatureScreensUI -> TelegramScreenBackend": "Opens the shared people picker itself instead of through a closure of the Mac app",
+  "PeerInfoUI -> CaptureExclusion": "Hides the protected media pages from captures itself instead of through a closure of the Mac app",
+  "PeerInfoUI -> ChatMessageContent": "Reads the birthday animation from the dice cache instead of through a closure of the Mac app",
   "PeerInfoUI -> TelegramScreenBackend": "Opens the shared people picker itself instead of through a closure of the Mac app",
   "PeerModerationUI -> TelegramScreenBackend": "Opens the shared people picker itself instead of through a closure of the Mac app",
   "SettingsUI -> TelegramScreenBackend": "Opens the shared people picker itself instead of through a closure of the Mac app",

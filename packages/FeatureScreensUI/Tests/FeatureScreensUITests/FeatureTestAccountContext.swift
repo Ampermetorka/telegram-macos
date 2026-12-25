@@ -14,7 +14,7 @@ import TelegramMedia
 import TelegramTheme
 
 final class FeatureTestSharedContext: SharedAccountContextProtocol, SharedAudioPlayer {
-    var audio: APController?, endedAudio = 0
+    var audio: APController?, endedAudio = 0; var inlineAudioController: Signal<APController?, NoError> { .single(audio) }
     func getAudioPlayer() -> APController? { audio }; func show(_ controller: APController, attachVisible: ((APController) -> Void)?) { audio = controller }; func endInlinePlayer(animated: Bool) { endedAudio += 1 }
     var accountManager: AccountManager<TelegramAccountManagerTypes> { fatalError() }; var callStatusBarMenuItems: (() -> [ContextMenuItem])?
     var appEncryptionValue: AppEncryptionParameters { fatalError() }; var hasActiveCall: Bool { false }
