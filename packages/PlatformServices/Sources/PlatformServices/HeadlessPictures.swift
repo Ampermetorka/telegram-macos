@@ -52,6 +52,8 @@ private final class PictureSpace {
         }
     }
 
+    final class Owner {}
+
     typealias Buffer = (bytes: [UInt8], conversion: Conversion)
     let output: PlatformColorSpace
     let linear: Bool
@@ -60,10 +62,16 @@ private final class PictureSpace {
     private var filterBytesLeft = 64 * 1024 * 1024
     private var filterSamplesLeft = 512 * 1024 * 1024
     private var buffers: [ObjectIdentifier: Buffer] = [:]
+    private var shared: [ObjectIdentifier: Any] = [:]
 
     init(output: PlatformColorSpace, linear: Bool) {
         self.output = output
         self.linear = linear
+    }
+
+    convenience init(sharing space: PictureSpace) {
+        self.init(output: space.output, linear: space.linear)
+        (buffers, shared) = (space.buffers, space.shared)
     }
 
     var isLinearP3: Bool { linear && output == .displayP3 }
@@ -84,6 +92,13 @@ private final class PictureSpace {
         inputBytesLeft -= buffer.bytes.count
         buffers[id] = buffer
         return buffer
+    }
+
+    func once<Value>(_ owner: Owner, make: () -> Value?) -> Value? {
+        if let known = shared[ObjectIdentifier(owner)] as? Value { return known }
+        let made = make()
+        shared[ObjectIdentifier(owner)] = made
+        return made
     }
 
     func conversion(from source: PlatformColorSpace) -> Conversion? {
@@ -438,20 +453,22 @@ private final class Picture: PlatformPicture {
         guard let width = Int(exactly: ceil(bounds.size.width)), let height = Int(exactly: ceil(bounds.size.height)),
               (1...Self.maximumSide).contains(width), (1...Self.maximumSide).contains(height),
               width * height <= Self.maximumPixels else { return Self.unavailable(extent) }
-        return Picture(extent, cost: cost + 1) { [prepare, cost] space in
-            guard let kernel = PictureGaussian(width: width, height: height, sigma: sigma, cost: cost, reserve: space.reserveFilter),
-                  let source = prepare(space)?.sample else { return nil }
-            let pixels = kernel.apply { x, y in
-                let column = max(0, min(width - 1, x)), row = max(0, min(height - 1, y))
-                return source(min(maxX.nextDown, minX + CGFloat(column) + 0.5),
-                              min(maxY.nextDown, minY + CGFloat(row) + 0.5))
-            }
-            let step = CGFloat(kernel.step), border = CGFloat(kernel.border)
-            let columns = kernel.width, rows = kernel.height
-            return Source { x, y in
-                guard bounds.covers(CGPoint(x: x, y: y)) else { return .zero }
-                return sampleGrid((x - minX) / step + border, (y - minY) / step + border,
-                                  width: columns, height: rows) { pixels[$1 * columns + $0] }
+        return Picture(extent, cost: cost + 1) { [prepare, cost, owner = PictureSpace.Owner()] space in
+            space.once(owner) {
+                guard let kernel = PictureGaussian(width: width, height: height, sigma: sigma, cost: cost, reserve: space.reserveFilter),
+                      let source = prepare(space)?.sample else { return nil }
+                let pixels = kernel.apply { x, y in
+                    let column = max(0, min(width - 1, x)), row = max(0, min(height - 1, y))
+                    return source(min(maxX.nextDown, minX + CGFloat(column) + 0.5),
+                                  min(maxY.nextDown, minY + CGFloat(row) + 0.5))
+                }
+                let step = CGFloat(kernel.step), border = CGFloat(kernel.border)
+                let columns = kernel.width, rows = kernel.height
+                return Source { x, y in
+                    guard bounds.covers(CGPoint(x: x, y: y)) else { return .zero }
+                    return sampleGrid((x - minX) / step + border, (y - minY) / step + border,
+                                      width: columns, height: rows) { pixels[$1 * columns + $0] }
+                }
             }
         }
     }
@@ -514,9 +531,11 @@ private final class Picture: PlatformPicture {
                 return Ink(adjust(color.x), adjust(color.y), adjust(color.z), 1)
             }
         case let .colorCube(data, dimension):
-            return Picture(extent, cost: cost + 1) { [prepare] space in
-                guard space.reserveFilter(bytes: data.count, samples: data.count / 16),
-                      let cube = PictureColorCube(data, dimension: dimension), let source = prepare(space) else { return nil }
+            return Picture(extent, cost: cost + 1) { [prepare, owner = PictureSpace.Owner()] space in
+                let made = space.once(owner) {
+                    space.reserveFilter(bytes: data.count, samples: data.count / 16) ? PictureColorCube(data, dimension: dimension) : nil
+                }
+                guard let cube = made, let source = prepare(space) else { return nil }
                 return source.mapped { PictureSpace.colored($0, cube.lookup) }
             }
         case let .dissolve(target, amount) where amount.isFinite:
@@ -571,18 +590,36 @@ private final class Picture: PlatformPicture {
               (1...Self.maximumSide).contains(width), (1...Self.maximumSide).contains(height),
               width * height <= Self.maximumPixels, width * height <= Self.maximumSamples / cost else { return nil }
         let encoded = space.linear && cost <= Self.maximumNodes ? self.encoded : nil
-        guard let source = (encoded ?? self).prepare(space) else { return nil }
-        var data = Data(capacity: width * height * 4)
-        var scanline = [UInt8](repeating: 0, count: width * 4), line = [Ink](repeating: .zero, count: width)
-        for row in 0..<height {
-            source.row(bounds.origin.x, NSMaxY(bounds) - CGFloat(row) - 0.5, &line)
-            for column in 0..<width {
-                let c = encoded == nil ? space.bytes(line[column]) : space.bytes(encoded: line[column])
-                let at = column * 4
-                (scanline[at], scanline[at + 1], scanline[at + 2], scanline[at + 3]) = (c.x, c.y, c.z, c.w)
+        let bands = max(1, min(ProcessInfo.processInfo.activeProcessorCount, 8, height, width * height * cost / 65_536))
+        let painters = (0 ..< bands).compactMap { band -> (space: PictureSpace, source: Source)? in
+            let own = band == 0 ? space : PictureSpace(sharing: space)
+            return (encoded ?? self).prepare(own).map { (own, $0) }
+        }
+        guard painters.count == bands else { return nil }
+        func paint(_ rows: Range<Int>, _ space: PictureSpace, _ source: Source) -> [UInt8] {
+            var bytes = [UInt8](repeating: 0, count: rows.count * width * 4), line = [Ink](repeating: .zero, count: width), at = 0
+            for row in rows {
+                source.row(bounds.origin.x, NSMaxY(bounds) - CGFloat(row) - 0.5, &line)
+                guard !space.tiles.failed else { return [] }
+                for ink in line {
+                    let c = encoded == nil ? space.bytes(ink) : space.bytes(encoded: ink)
+                    (bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]) = (c.x, c.y, c.z, c.w)
+                    at += 4
+                }
             }
-            guard !space.tiles.failed else { return nil }
-            data.append(contentsOf: scanline)
+            return bytes
+        }
+        var parts = [[UInt8]](repeating: [], count: bands)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: bands) { band in
+            let part = paint(height * band / bands ..< height * (band + 1) / bands, painters[band].space, painters[band].source)
+            lock.withLock { parts[band] = part }
+        }
+        guard !parts.contains(where: \.isEmpty) else { return nil }
+        var data = Data(capacity: width * height * 4)
+        for band in parts.indices {
+            data.append(contentsOf: parts[band])
+            parts[band] = []
         }
         return PlatformImage(width: width, height: height, pixels: PlatformPixels(premultipliedRGBA: data, colorSpace: space.output))
     }
