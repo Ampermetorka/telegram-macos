@@ -671,6 +671,22 @@ final class ImageDecodeProcessTests: ImageDecodeProcessTestCase {
         XCTAssertEqual(backend.launches, 1)
     }
 
+    func testPredictedPhotoshopZIPThroughTheClient() throws {
+        let client = makeClient()
+        let file = try XCTUnwrap(Data(base64Encoded: "OEJQUwABAAAAAAAAAAMAAAAIAAAAEAAIAAMAAAAAAAAAAAAAAAAAA3ic+88AAYxQ+j+JfAY08aHKJxdQai8AtzAT8Q=="))
+        let probe = try XCTUnwrap(decode(client, file, ImageDecodeOptions(probeOnly: true)).result)
+        XCTAssertNil(probe.raster)
+        XCTAssertEqual(probe.typeIdentifier, "com.adobe.photoshop-image")
+        XCTAssertEqual([Int(probe.originalSize.width), Int(probe.originalSize.height)], [16, 8])
+        let damaged = Data(file.dropLast())
+        XCTAssertNil(decode(client, damaged).result)
+        XCTAssertFalse(client.isPayloadPoisoned(damaged))
+        let small = try XCTUnwrap(decode(client, file, ImageDecodeOptions(maxPixelSize: 8)).result?.raster)
+        XCTAssertEqual([small.width, small.height], [8, 4])
+        try assertCorners(small, "ZIP with prediction", within: 0)
+        XCTAssertEqual(backend.launches, 1)
+    }
+
     func testAPhotoshopFileComesThroughTheClient() throws {
         let client = makeClient(), type = "com.adobe.photoshop-image", file = PictureSample.photoshop(width: 64, height: 32)
         let result = try XCTUnwrap(decode(client, file).result)

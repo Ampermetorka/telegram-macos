@@ -34,7 +34,7 @@ public struct TIFFPicture: RowPicture {
         case unassociated
     }
 
-    private static let maximumRawBytes = 512 * 1024 * 1024
+    static let maximumRawBytes = 512 * 1024 * 1024
     private static let profileBytes = 8 * 1024 * 1024
 
     public let width: Int
@@ -233,7 +233,9 @@ public struct TIFFPicture: RowPicture {
                         }
                         line.replaceSubrange(0 ..< length, with: bytes[from ..< from + length])
                         for index in length ..< rowBytes { line[index] = 0 }
-                        if isPredicted { undoPrediction(&line, scratch: &scratch) }
+                        if isPredicted {
+                            Self.undoPrediction(&line, scratch: &scratch, bits: bits, step: isPlanar ? 1 : samples, floatingPoint: predictor == 3, littleEndian: file.isLittleEndian)
+                        }
                         if isDirect {
                             painter.paint(line, from: 0, bits: bits, count: count, into: &row, at: start * 4)
                         } else {
@@ -276,22 +278,21 @@ public struct TIFFPicture: RowPicture {
         for index in step ..< count { bytes[index] &+= bytes[index - step] }
     }
 
-    private func undoPrediction(_ line: inout [UInt8], scratch: inout [UInt8]) {
-        let step = isPlanar ? 1 : samples
-        if predictor == 3 {
+    static func undoPrediction(_ line: inout [UInt8], scratch: inout [UInt8], bits: Int, step: Int, floatingPoint: Bool, littleEndian: Bool) {
+        if floatingPoint {
             let bytesPerSample = bits / 8
             guard line.count % bytesPerSample == 0 else { return }
             Self.undoBytes(&line, count: line.count, step: step)
             let count = line.count / bytesPerSample
             for plane in 0 ..< bytesPerSample {
-                let base = plane * count, offset = file.isLittleEndian ? bytesPerSample - 1 - plane : plane
+                let base = plane * count, offset = littleEndian ? bytesPerSample - 1 - plane : plane
                 for sample in 0 ..< count { scratch[sample * bytesPerSample + offset] = line[base + sample] }
             }
             swap(&line, &scratch)
         } else if bits == 8 {
             Self.undoBytes(&line, count: line.count, step: step)
         } else if bits == 16 {
-            let low = file.isLittleEndian ? 0 : 1
+            let low = littleEndian ? 0 : 1
             for index in stride(from: step * 2, to: line.count - 1, by: 2) {
                 let sum = UInt16(line[index + low]) + UInt16(line[index - step * 2 + low])
                 line[index + low] = UInt8(truncatingIfNeeded: sum)
@@ -301,9 +302,9 @@ public struct TIFFPicture: RowPicture {
             let strideBytes = step * 4
             guard strideBytes < line.count else { return }
             for index in stride(from: strideBytes, to: line.count - 3, by: 4) {
-                let sum = TIFFFloat.readUInt32(line, at: index - strideBytes, isLittleEndian: file.isLittleEndian)
-                    &+ TIFFFloat.readUInt32(line, at: index, isLittleEndian: file.isLittleEndian)
-                for byte in 0 ..< 4 { line[index + (file.isLittleEndian ? byte : 3 - byte)] = UInt8(truncatingIfNeeded: sum >> (byte * 8)) }
+                let sum = TIFFFloat.readUInt32(line, at: index - strideBytes, isLittleEndian: littleEndian)
+                    &+ TIFFFloat.readUInt32(line, at: index, isLittleEndian: littleEndian)
+                for byte in 0 ..< 4 { line[index + (littleEndian ? byte : 3 - byte)] = UInt8(truncatingIfNeeded: sum >> (byte * 8)) }
             }
         }
     }
