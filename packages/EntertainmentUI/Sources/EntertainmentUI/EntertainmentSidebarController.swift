@@ -46,7 +46,7 @@ private final class EntertainmentSidebarPicker: LoomScreenLibrary {
     private func didDisappear(_ animated: Bool, from host: LoomView) {
         EntertainmentPanel.binding(entertainment)?.setDocked(willFloat: nil)
         entertainment.viewDidDisappear(animated)
-        host.releaseNative(id: "picker")?.removeFromSuperview()
+        host.element(id: "picker").flatMap { host.releaseNative(for: $0) }?.removeFromSuperview()
     }
 }
 

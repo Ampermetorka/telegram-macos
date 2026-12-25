@@ -65,6 +65,14 @@ public protocol HostProvider: AnyObject {
     func pageStrip() -> PageStrip
     func confirmCritical(_ title: String, _ text: String, keep: String, destroy: String) -> Bool
     func layerMount(_ layer: LoomHostLayer, frame: CGRect) -> LayerMount
+    func frameOnScreen(_ layer: LoomHostLayer, in host: LoomHost) -> CGRect?
+    func slot(of element: Element, holding layer: LoomHostLayer?) -> LoomHostLayer?
+    func rect(_ rect: CGRect, of view: LoomView, in slot: LoomHostLayer) -> CGRect
+    func mountFilling(_ layer: LoomHostLayer, in slot: LoomHostLayer) -> SimpleLayer
+    func isMounted(_ layer: LoomHostLayer, in host: PlatformHost?) -> Bool
+    func replace(_ root: SimpleLayer, with content: SimpleLayer) -> SimpleLayer
+    func menuPanel(_ content: LoomPlatformView, backdrop: LoomMenuPanel.Backdrop, dark: Bool, glassTint: LoomColor?, cornerRadius: CGFloat) -> LoomMenuPanel
+    func flatten(_ host: LoomPlatformView)
     #if os(macOS)
     func floatingOverlay(frame: CGRect, title: String) -> FloatingOverlayWindow
     func openMenuFrames(in window: PlatformWindow) -> [CGRect]
@@ -72,9 +80,7 @@ public protocol HostProvider: AnyObject {
     func galleryWindow(_ frame: CGRect, title: String, on screen: PlatformScreen?) -> StageWindow
     func playbackWindow(_ frame: CGRect, on screen: PlatformScreen, routingKeysTo parent: HandlerWindow?) -> StageWindow
     func picture(_ image: LoomImage) -> PlatformImage
-    func frameOnScreen(_ layer: LoomHostLayer, in host: LoomHost) -> CGRect?
     func lineFragments(of paragraph: LoomTextKitParagraph) -> [(frame: CGRect, text: String)]
-    func mountFilling(_ layer: LoomHostLayer, in slot: LoomHostLayer) -> SimpleLayer
     #endif
 }
 

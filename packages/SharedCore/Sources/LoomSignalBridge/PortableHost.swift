@@ -303,6 +303,13 @@ private final class PortablePopup: PortableWindow, PopupWindow {
         (_canBecomeKey, isVisible, isKeyWindow) = (false, false, false)
     }
 
+    func fill(with panel: LoomMenuPanel, named name: String) {
+        self.name = name
+        panel.autoresizingMask = [.width, .height]
+        panel.frame = root.bounds
+        root.addSubview(panel)
+    }
+
     func show(below window: LoomHostWindow) {
         opener = window as? LoomPresentedWindow
         orderFront(nil)
@@ -506,6 +513,36 @@ final class PortableHosts: HostProvider {
     func morphImage(of host: PlatformHost) -> LoomPixelImage? { nil }
     func visibleFraction(of host: PlatformHost) -> CGFloat { host.bounds.isEmpty ? 0 : host.exposedBounds.width * host.exposedBounds.height / (host.bounds.width * host.bounds.height) }
 
+    func frameOnScreen(_ layer: LoomHostLayer, in host: LoomHost) -> CGRect? {
+        guard let layer = layer as? SimpleLayer, let holder = Array(sequence(first: layer, next: \.superlayer)).last?.hostView, let window = holder.window as? LoomViewWindow else { return nil }
+        let shown = layer.shownFrame, origin = layer.superlayer?.convert(shown.origin, to: nil) ?? shown.origin
+        return window.convertToScreen(holder.convert(CGRect(origin: origin, size: shown.size), to: nil))
+    }
+
+    func slot(of element: Element, holding layer: LoomHostLayer?) -> LoomHostLayer? { (layer as? SimpleLayer)?.hostView == nil ? nil : layer }
+    func rect(_ rect: CGRect, of view: LoomView, in slot: LoomHostLayer) -> CGRect { (slot as? SimpleLayer)?.hostView?.convert(rect, from: view) ?? rect }
+    func mountFilling(_ layer: LoomHostLayer, in slot: LoomHostLayer) -> SimpleLayer {
+        let container = SimpleLayer(frame: slot.bounds)
+        guard let layer = layer as? SimpleLayer, let slot = slot as? SimpleLayer, layer.bounds.width > 0, layer.bounds.height > 0 else { return container }
+        slot.addSublayer(container)
+        container.addSublayer(layer)
+        layer.position = CGPoint(x: slot.bounds.width * layer.anchorPoint.x, y: slot.bounds.height * layer.anchorPoint.y)
+        layer.setAffineTransform(LoomTransform(scaleX: slot.bounds.width / layer.bounds.width, y: slot.bounds.height / layer.bounds.height))
+        return container
+    }
+
+    func isMounted(_ layer: LoomHostLayer, in host: PlatformHost?) -> Bool { host != nil }
+    func replace(_ root: SimpleLayer, with content: SimpleLayer) -> SimpleLayer {
+        for layer in root.sublayers ?? [] { layer.removeFromSuperlayer() }
+        root.addSublayer(content)
+        return root
+    }
+
+    func menuPanel(_ content: LoomPlatformView, backdrop: LoomMenuPanel.Backdrop, dark: Bool, glassTint: LoomColor?, cornerRadius: CGFloat) -> LoomMenuPanel {
+        LoomMenuPanel(content: content, backdrop: backdrop, fill: .clear, cornerRadius: cornerRadius)
+    }
+
+    func flatten(_ host: LoomPlatformView) {}
     func floatingPicture(_ image: LoomPixelImage, frame: CGRect) -> FloatingPicture? { PortableFloatingPicture(image, frame: frame, in: Platform.current.application.keyWindow as? LoomViewWindow) }
     func trackHover(_ view: LoomView, moved: ((CGPoint?) -> Void)?, exited: @escaping () -> Void) -> AnyObject { (view as LoomHostView).trackHover(moved: moved, exited: exited) as AnyObject }
     func acceptDrops(_ handler: PlatformDropHandler, on view: LoomView) -> AnyObject? { PortableDropTarget(handler, on: view) }

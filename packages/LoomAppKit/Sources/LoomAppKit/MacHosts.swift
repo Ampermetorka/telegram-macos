@@ -282,6 +282,28 @@ private final class HandlerPlugin: PointerPlugin {
         return true
     }
 
+    func slot(of element: Element, holding layer: LoomHostLayer?) -> LoomHostLayer? {
+        guard let slot = element.appKitLayer, layer == nil || layer?.appKitLayer?.superlayer === slot else { return nil }
+        return slot
+    }
+
+    func rect(_ rect: CGRect, of view: LoomView, in slot: LoomHostLayer) -> CGRect { slot.appKitLayer?.convert(rect, from: view.layer) ?? rect }
+    func isMounted(_ layer: LoomHostLayer, in host: PlatformHost?) -> Bool { layer.appKitLayer?.delegate is LoomHost }
+    func replace(_ root: SimpleLayer, with content: SimpleLayer) -> SimpleLayer {
+        root.superlayer?.replaceSublayer(root, with: content)
+        return content
+    }
+
+    func menuPanel(_ content: LoomPlatformView, backdrop: LoomMenuPanel.Backdrop, dark: Bool, glassTint: LoomColor?, cornerRadius: CGFloat) -> LoomMenuPanel {
+        LoomMenuPanel(content: content, backdrop: backdrop, dark: dark, fill: PlatformColor.clear.cgColor, glassTint: glassTint, scale: System.backingScale, cornerRadius: cornerRadius,
+                      rim: backdrop == .glass, shadow: backdrop == .glass ? .glassMenu : nil, glassHostsContent: false, rasterizesVeil: false)
+    }
+
+    func flatten(_ host: LoomPlatformView) {
+        host.layer?.rasterizationScale = System.backingScale
+        host.layer?.shouldRasterize = true
+    }
+
     func mountFilling(_ layer: LoomHostLayer, in slot: LoomHostLayer) -> SimpleLayer {
         guard let layer = layer.appKitLayer, let slot = slot.appKitLayer else { return SimpleLayer() }
         return layer.mountFilling(slot)

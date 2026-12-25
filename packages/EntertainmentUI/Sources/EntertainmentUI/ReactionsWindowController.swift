@@ -98,7 +98,7 @@ public final class ReactionsWindowController {
     }
 
     public func show(_ source: StickerFrameSource, animated _: Bool = true) {
-        guard let initialView = source.view.appKitView, Platform.current.screens.main != nil, let emojies, let initialWindow = initialView.window,
+        guard let initialView = source.view as? LoomPlatformView, Platform.current.screens.main != nil, let emojies, let initialWindow = initialView.window,
               let geometry = ReactionPickerReveal.makeRuntime() else { return }
 
         let initialScreenRect = initialWindow.convertToScreen(initialView.convert(initialView.bounds, to: nil))
@@ -251,8 +251,7 @@ public final class ReactionsWindowController {
         let parentWindow = self.parentWindow
         if animated {
             if let popup = self.popup, !popup.usesGlass {
-                popup.panel.layer?.rasterizationScale = System.backingScale
-                popup.panel.layer?.shouldRasterize = true
+                Hosts.current.flatten(popup.panel.view)
             }
             if panel != nil, let content = popup?.panel.view, let motion, motion.handle("close"),
                motion.view.mirrorKeyframes(of: "dismiss", onto: content, holdsLastFrame: true, completion: {
@@ -310,19 +309,7 @@ private final class ReactionsPopup {
                 tint.cornerCurve = .continuous
             }
         }
-        self.panel = LoomMenuPanel(
-            content: content,
-            backdrop: backdrop,
-            dark: theme.colors.isDark,
-            fill: PlatformColor.clear.cgColor,
-            glassTint: presentation.glassTintColor?.cgColor,
-            scale: System.backingScale,
-            cornerRadius: ReactionsPopup.cornerRadius,
-            rim: backdrop == .glass,
-            shadow: backdrop == .glass ? .glassMenu : nil,
-            glassHostsContent: false,
-            rasterizesVeil: false
-        )
+        self.panel = Hosts.current.menuPanel(content, backdrop: backdrop, dark: presentation.isDark, glassTint: presentation.glassTintColor?.cgColor, cornerRadius: Self.cornerRadius)
         panel.frame = content.bounds
         panel.layer?.backgroundColor = nil
         content.layer?.isOpaque = false
@@ -379,10 +366,8 @@ private final class ReactionsPopup {
         if !usesGlass {
             Platform.current.compositor.afterAnimations { [weak panel] in
                 guard let panel, let layer = panel.layer, panel.window?.isVisible == true else { return }
-                let radius = ReactionsPopup.cornerRadius
                 let shadow = LoomMenuShadowLayer(radius: 2, opacity: 0.2)
-                let body = panel.bodyRect ?? panel.bounds
-                shadow.update(shape: CGPath(roundedRect: body, cornerWidth: radius, cornerHeight: radius, transform: nil), in: body)
+                shadow.update(roundedRect: panel.bodyRect ?? panel.bounds, cornerRadius: ReactionsPopup.cornerRadius)
                 layer.insertSublayer(shadow, at: 0)
             }
         }

@@ -63,6 +63,7 @@ public extension LoomView {
         #endif
     }
     @_disfavoredOverload static func keyName(_ event: PlatformInputEvent) -> String? { event.keyPress.flatMap { LoomKeyNames.navigation($0) } }
+    @_disfavoredOverload func pagerWheel(_ event: PlatformInputEvent) -> Bool { event.loomEvent.map { pagerWheel($0) } == true }
     @_disfavoredOverload func autoscroll(_ scroll: Element, with event: PlatformInputEvent) { event.loomEvent.map { autoscroll(scroll, with: $0) } }
     static func keyModifiers(_ flags: PlatformModifierFlags) -> Value { keyModifiers(LoomModifierFlags(rawValue: flags.rawValue)) }
 }
@@ -115,8 +116,11 @@ public extension LoomTiming {
 }
 
 #if os(macOS)
-public extension LoomView {
-    @_disfavoredOverload func pagerWheel(_ event: PlatformInputEvent) -> Bool { event.loomEvent.map { pagerWheel($0) } == true }
+public extension SimpleLayer {
+    var picture: LoomPixelImage? {
+        guard let contents, CFGetTypeID(contents as CFTypeRef) == LoomPixelImage.typeID else { return nil }
+        return (contents as! LoomPixelImage)
+    }
 }
 
 public extension PlatformImage {
