@@ -100,7 +100,7 @@ package = Package(
             name: "SettingsUIAccountResetTests",
             dependencies: [
                 .product(name: "LoomUI", package: "Loom"),
-                "AccountResetSupport", "SettingsRules", "SettingsUI",
+                "AccountResetSupport", "SettingsRules", "SettingsUI", .product(name: "FeatureNavigation", package: "FeatureNavigation"),
                 .product(name: "PlatformServices", package: "PlatformServices"),
                 .product(name: "LoomPlugins", package: "LoomPlugins"),
                 .product(name: "LoomStore", package: "LoomStore"),

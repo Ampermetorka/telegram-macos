@@ -312,7 +312,7 @@ extension AppearanceThemeDraft {
         let manager = draft.context.sharedContext.accountManager
         let changed = cloud.file == nil || original.colors != value.colors || original.wallpaper != value.wallpaper
         let palette = changed ? value.colors.withUpdatedName(title).toString : nil
-        let image = changed ? SettingsHooks.shared.themePreviewPNG(value.colors, value.wallpaper.wallpaper, value.backgroundMode) : nil
+        let image = changed ? Platform.current.pngData(renderThemePreview(for: value.colors, wallpaper: value.wallpaper.wallpaper, backgroundMode: value.backgroundMode)) : nil
         return (cloud, palette, image, { updated in
             updateThemeInteractivetly(accountManager: manager) { settings in
                 guard settings.cloudTheme?.id == cloud.id else { return settings }

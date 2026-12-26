@@ -1,37 +1,17 @@
 import Foundation
 import InputDataUI
-import ColorPalette
 import Postbox
 import SwiftSignalKit
 import TelegramContext
 import TelegramCore
 import TelegramTheme
-import ThemeSettings
-import ChatModeTypes
 import LoomCore
 import LoomUI
-import PlatformServices
-
-public protocol SettingsAvatarVideoLayer: LoomHostedLayer {
-    func seekToStart()
-}
 
 public protocol AppearanceDrawnPreview: AnyObject {
     func update(messages: [Message], bubbled: Bool, presentation: TelegramPresentationTheme)
     func height(width: Double) -> Double
     func makeControl() -> LoomNativeControl?
-}
-
-public protocol AboutInAppLink {
-}
-
-public enum SettingsSearchInAppLink {
-    case instantView(link: String, webpage: TelegramMediaWebpage, anchor: String?)
-    case other
-}
-
-public protocol SettingsSearchInAppLinkValue: AboutInAppLink {
-    var settingsSearchInAppLink: SettingsSearchInAppLink { get }
 }
 
 func settingsProfile(_ controller: LoomScreenHost) -> SettingsPeerInfoController? {
@@ -47,25 +27,9 @@ public struct SettingsHooks {
     public var makeDrawnChatPreview: (any AccountContextProtocol, Bool) -> AppearanceDrawnPreview? = { _, _ in nil }
     public var makeThemeChatPreview: (any AccountContextProtocol, Bool) -> AppearanceDrawnPreview? = { _, _ in nil }
     public var makeStatusOverlayEffect: (any AccountContextProtocol, String, _ width: Double, _ height: Double) -> LoomOverlayEffect? = { _, _, _, _ in nil }
-    public var makeAvatarVideoLayer: (any AccountContextProtocol, TelegramMediaImage.VideoRepresentation, String) -> (any SettingsAvatarVideoLayer)? = { _, _, _ in nil }
-    public var importWallpaperImage: (Account, Data) -> Signal<[TelegramMediaImageRepresentation]?, NoError> = { _, _ in .single(nil) }
-    public let themePreviewPNG: (ColorPalette, Wallpaper, TableBackgroundMode) -> Data?
-    public let executeInAppLink: (AboutInAppLink) -> Void
-    public let resolveInstantViewUrl: (Account, String) -> Signal<SettingsSearchInAppLinkValue, NoError>
-    public let instantViewInAppLink: (String, TelegramMediaWebpage, String?) -> SettingsSearchInAppLinkValue
-    public let appUpdateState: () -> Signal<Value?, NoError>?
+    public var appUpdateState: () -> Signal<Value?, NoError>? = { nil }
 
-    public init(themePreviewPNG: @escaping (ColorPalette, Wallpaper, TableBackgroundMode) -> Data?,
-                executeInAppLink: @escaping (AboutInAppLink) -> Void,
-                resolveInstantViewUrl: @escaping (Account, String) -> Signal<SettingsSearchInAppLinkValue, NoError>,
-                instantViewInAppLink: @escaping (String, TelegramMediaWebpage, String?) -> SettingsSearchInAppLinkValue,
-                appUpdateState: @escaping () -> Signal<Value?, NoError>?) {
-        self.themePreviewPNG = themePreviewPNG
-        self.executeInAppLink = executeInAppLink
-        self.resolveInstantViewUrl = resolveInstantViewUrl
-        self.instantViewInAppLink = instantViewInAppLink
-        self.appUpdateState = appUpdateState
-    }
+    public init() {}
 
     public private(set) static var shared = placeholder
 
@@ -75,18 +39,5 @@ public struct SettingsHooks {
         AppActions.register(.featurePeerColors) { settingsPeerColorsLabelValue(peer: $1, context: $0) }
     }
 
-    public static let placeholder = SettingsHooks(themePreviewPNG: { _, _, _ in
-        nil
-    }, executeInAppLink: { _ in
-    }, resolveInstantViewUrl: { _, _ in
-        .complete()
-    }, instantViewInAppLink: { _, _, _ in
-        SettingsSearchPlaceholderInAppLink()
-    }, appUpdateState: { nil })
-}
-
-private struct SettingsSearchPlaceholderInAppLink: SettingsSearchInAppLinkValue {
-    var settingsSearchInAppLink: SettingsSearchInAppLink {
-        return .other
-    }
+    public static let placeholder = SettingsHooks()
 }

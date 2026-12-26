@@ -93,10 +93,6 @@ public enum AppTheme {
         }, custom: { image($0, presentation: $1) ?? custom($0, $1) }, symbol: { symbolImage($0, colors: $1) })
     }
 
-    public static func preview(_ palette: ColorPalette, wallpaper: Wallpaper, backgroundMode: TableBackgroundMode) -> LoomPixelImage {
-        renderThemePreview(for: palette, wallpaper: wallpaper, backgroundMode: backgroundMode) { TelegramThemeHooks.shared.image($0) }
-    }
-
     static func export(named name: String?) {
         let palette = theme.colors.withUpdatedWallpaper(theme.wallpaper.paletteWallpaper).withUpdatedName(name ?? theme.cloudTheme?.title ?? theme.colors.name)
         let file = NSTemporaryDirectory() + "tmac.palette"

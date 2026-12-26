@@ -1,6 +1,7 @@
 import BuildConfig
 import ChatModeTypes
 import ColorPalette
+import FeatureNavigation
 import Foundation
 import InAppSettings
 import LoomCore
@@ -95,6 +96,20 @@ final class SettingsRootDataTests: XCTestCase {
         data.refresh()
         wait { values.last == 30 }
         XCTAssertEqual(values, [10, 15, 30])
+    }
+
+    func testTheFAQInTheSearchOpensItsPageOnce() throws {
+        let context = try openContext(), link = localizedFaqUrl(), page = InstantPage(blocks: [.paragraph(.plain("FAQ"))], media: [:], isComplete: true, rtl: false, url: link, views: nil)
+        let content = TelegramMediaWebpageLoadedContent(url: link, displayUrl: link, hash: 0, type: nil, websiteName: nil, title: nil, text: nil, embedUrl: nil, embedType: nil, embedSize: nil, duration: nil, author: nil, isMediaLargeByDefault: nil, imageIsVideoCover: false, image: nil, file: nil, story: nil, attributes: [], instantPage: page)
+        let known = updateCachedInstantPage(postbox: context.account.postbox, url: extractAnchor(string: link).0, webPage: .init(webpageId: MediaId(namespace: Namespaces.Media.CloudWebpage, id: 1), content: .Loaded(content)))
+        var opened: [String] = []
+        AppActions.register(.featureOpenInstantView) { opened.append($1.0) }
+        defer { AppActions.unregister(.featureOpenInstantView) }
+        let disposable = (known |> then(settingsSearchableItems(context: context) |> take(1) |> map { items in items.first { $0.id == .faq(0) }?.open(context, nil) { _ in } }) |> deliverOnMainQueue).start()
+        defer { disposable.dispose() }
+        wait { !opened.isEmpty }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(opened, [link])
     }
 
     private func wait(line: UInt = #line, _ condition: () -> Bool) {

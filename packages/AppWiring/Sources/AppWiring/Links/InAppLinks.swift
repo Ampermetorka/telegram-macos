@@ -195,7 +195,7 @@ private func confirmExternalLink(window: PlatformWindow, information: String, or
 func executeTrackedFeedMessageLink(_ value: Any, report: @escaping (EngineFeedAction) -> Void) {
     guard let link = value as? inAppLink else { return }
     switch link {
-    case .passportUnavailable, .instantView: return execute(inapp: link)
+    case .passportUnavailable: return execute(inapp: link)
     default: break
     }
     guard link.target.kind != nil else { return execute(inapp: link) }
@@ -368,7 +368,7 @@ private func resolveConfirmedLink(_ inapp: inAppLink, window: PlatformWindow?, i
     case let .stickerPack(_, reference, context, peerId):
         context.showStickerPacks([reference], peerId: peerId, in: window)
     case let .socks(_, settings, _, applyProxy): applyProxy(settings)
-    case .nothing, .instantView:
+    case .nothing:
         break
     case let .passportUnavailable(_, context, cancellationURL):
         showPassportUnavailable(for: window ?? context?.window ?? AppLinks.shared.window(), cancellationURL: isExternal ? cancellationURL : nil)
@@ -911,7 +911,6 @@ public enum inAppLink {
     case unsupportedScheme(link: String, context: any AppAccountContext, path: String)
     case wallpaper(link: String, context: any AppAccountContext, preview: ParsedWallpaperLink)
     case theme(link: String, context: any AppAccountContext, name: String)
-    case instantView(link: String, webpage: TelegramMediaWebpage, anchor: String?)
     case settings(link: String, context: any AppAccountContext, section: InAppSettingsSection)
     case urlAuth(link: String, context: any AppAccountContext)
     case loginCode(link: String, code: String)
@@ -944,7 +943,7 @@ public enum inAppLink {
         case let .socks(url, _, context, _): return LinkTarget(url, context, kind: .proxy)
         case let .urlAuth(url, context), let .oauth(url, _, context): return LinkTarget(url, context, kind: nil)
         case let .botCommand(url, _), let .callback(url, _), let .code(url, _), let .hashtag(url, _): return LinkTarget(url, kind: nil)
-        case let .instantView(url, _, _), let .loginCode(url, _): return LinkTarget(url)
+        case let .loginCode(url, _): return LinkTarget(url)
         case .nothing: return LinkTarget("")
         case let .passportUnavailable(url, context, _): return LinkTarget(url, context)
         case let .action(url, context, _), let .tonsite(url, context), let .shareUrl(url, context, _, _),
@@ -1098,15 +1097,5 @@ private func chatInitialAction(_ action: ParsedChatLinkAction) -> ChatInitialAct
     case let .openMedia(timecode): return .openMedia(timecode)
     case let .pollOption(data): return .pollOption(data)
     case .direct: return .direct
-    }
-}
-
-public func resolveInstantViewUrl(account: Account, url: String) -> Signal<inAppLink, NoError> {
-    webpagePreview(account: account, urls: [url]) |> filter { $0 != .progress } |> mapToSignal { result in
-        guard let webpage = result.result else { return .single(.external(link: url, false)) }
-        guard case let .Loaded(content) = webpage.content else { return .complete() }
-        guard content.instantPage != nil else { return .single(.external(link: url, false)) }
-        let anchor = url.range(of: "#").flatMap { $0.upperBound == url.endIndex ? nil : String(url[$0.upperBound...]) }
-        return .single(.instantView(link: url, webpage: webpage, anchor: anchor))
     }
 }

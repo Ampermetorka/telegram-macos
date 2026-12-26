@@ -35,7 +35,7 @@ public func themeBackgroundImage(_ size: CGSize, scale: CGFloat = System.backing
     return drawing.image()
 }
 
-public func renderThemePreview(for palette: ColorPalette, wallpaper: Wallpaper, backgroundMode: TableBackgroundMode, artwork: (TelegramThemeImage) -> LoomImage) -> LoomPixelImage {
+public func renderThemePreview(for palette: ColorPalette, wallpaper: Wallpaper, backgroundMode: TableBackgroundMode, artwork: (TelegramThemeImage) -> LoomImage = TelegramThemeHooks.shared.image) -> LoomPixelImage {
     let usesWallpaper: Bool
     switch wallpaper {
     case .builtin, .file, .color, .gradient:

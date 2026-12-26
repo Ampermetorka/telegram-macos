@@ -152,7 +152,7 @@ public func crossplatformPreview(accountContext: any AccountContextProtocol, pal
     return signal |> map { wallpaper in
         return ImageDataTransformation(data: ImageRenderData(nil, nil, false), execute: { arguments, data in
             let background = generateBackgroundMode(wallpaper, palette: palette, maxSize: WallpaperDimensions.aspectFilled(NSMakeSize(600, 600)), emoticonThemes: accountEmoticonThemes(for: accountContext))
-            let preview = renderThemePreview(for: palette, wallpaper: wallpaper, backgroundMode: background, artwork: TelegramThemeHooks.shared.image)
+            let preview = renderThemePreview(for: palette, wallpaper: wallpaper, backgroundMode: background)
             return arguments.picture(scale: scale) { $0.draw(preview, in: arguments.drawingRect) }
         })
     }

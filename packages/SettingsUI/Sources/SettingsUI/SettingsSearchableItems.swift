@@ -133,7 +133,7 @@ private func settingsSearchOpen<Context: AccountContextProtocol>(_ route: LoomRe
         }
     case "faq":
         return { context, _, _ in
-            _ = (cachedFaqInstantPage(context: context) |> deliverOnMainQueue).start(next: { SettingsHooks.shared.executeInAppLink($0) })
+            openFaq(context: context)
         }
     default:
         return nil

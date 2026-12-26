@@ -70,7 +70,7 @@ extension inAppLink: ChatHistoryInAppLinkValue {
         case let .botInvite(url, _, _, _): return .botInvite(link: url)
         case let .joinchat(url, _, _, _): return .joinchat(link: url)
         case let .wallpaper(url, context, preview): return .wallpaper(link: url, context: context, preview: preview)
-        case let .theme(url, _, _), let .instantView(url, _, _): return .preview(link: url)
+        case let .theme(url, _, _): return .preview(link: url)
         case .comments: return .comments
         case .folder: return .folder
         case .story: return .story
@@ -137,7 +137,6 @@ private func installLinkActions() {
         case .external: return .external
         case .shareUrl: return .shareUrl
         case let .tonsite(link, _): return .tonsite(link)
-        case .instantView: return .instantView
         default: return .other
         }
     }
@@ -183,10 +182,7 @@ private func installLinkActions() {
         AppActions.perform(.browserOpenLink, context, (url, window, false, navigatedAway))
     }
     AppHooks.register(.browserResolveInstantView, or: .single(nil)) { context, url in
-        resolveInstantViewUrl(account: context.account, url: url) |> map { result in
-            if case let .instantView(_, webPage, _) = result { return webPage }
-            return nil
-        }
+        instantViewWebpage(account: context.account, url: url)
     }
     AppHooks.register(.instantPageOpenUrl, or: ()) { context, input in
         let (url, webpageId, progress, setDisposable) = input

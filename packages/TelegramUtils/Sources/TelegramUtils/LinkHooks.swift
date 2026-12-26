@@ -1,3 +1,6 @@
+import SwiftSignalKit
+import TelegramCore
+
 public struct LinkHooks {
     public let callbackLink: (String, @escaping (String) -> Void) -> Any
     public let openExternalLink: (String, Bool) -> Void
@@ -19,4 +22,12 @@ public struct LinkHooks {
         return hooks
     }
     public static func install(_ hooks: LinkHooks) { installed = hooks }
+}
+
+public func instantViewWebpage(account: Account, url: String) -> Signal<TelegramMediaWebpage?, NoError> {
+    webpagePreview(account: account, urls: [url]) |> filter { $0 != .progress } |> mapToSignal { result in
+        guard let webpage = result.result else { return .single(nil) }
+        guard case let .Loaded(content) = webpage.content else { return .complete() }
+        return .single(content.instantPage == nil ? nil : webpage)
+    }
 }

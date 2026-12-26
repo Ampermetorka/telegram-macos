@@ -18,7 +18,6 @@ public enum BrowserLinkKind {
     case shareUrl
     case tonConnect
     case tonsite(String)
-    case instantView
     case other
 }
 

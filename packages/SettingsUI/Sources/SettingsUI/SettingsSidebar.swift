@@ -85,7 +85,7 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
     private var statusEffectSeq = 0
     private var statusEffectUpdate: ((Value) -> Void)?
     private var statusFlightOverlay: LoomWindowOverlay?
-    private weak var avatarVideoLayer: (any SettingsAvatarVideoLayer)?
+    private weak var avatarVideoLayer: SettingsRootAvatarVideoLayer?
     private let peerPhotosDisposable = MetaDisposable()
     private(set) weak var screen: LoomScreenController?
     private var update: ((Value) -> Void)?
@@ -501,8 +501,8 @@ final class SettingsRootLoom<Context: AccountContextProtocol>: InteractionConten
     private func videoLayer(_ element: Element) -> LoomHostedLayer? {
         let key = element.style.image.split(separator: ":", maxSplits: 2)
         guard key.count == 3, key[0] == "settingsRootVideo", let video = headerVideo,
-              key[2] == video.resource.id.stringRepresentation,
-              let layer = SettingsHooks.shared.makeAvatarVideoLayer(context, video, String(key[1])) else { return nil }
+              key[2] == video.resource.id.stringRepresentation else { return nil }
+        let layer = SettingsRootAvatarVideoLayer(context: context, video: video, visibleAncestorID: String(key[1]))
         avatarVideoLayer = layer
         return layer
     }

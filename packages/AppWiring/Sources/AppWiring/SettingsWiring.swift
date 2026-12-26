@@ -27,13 +27,6 @@ import ThemeSettings
 
 extension PeerInfoSession: @retroactive SettingsPeerInfoController {}
 
-extension inAppLink: SettingsSearchInAppLinkValue {
-    public var settingsSearchInAppLink: SettingsSearchInAppLink {
-        guard case let .instantView(link, webpage, anchor) = self else { return .other }
-        return .instantView(link: link, webpage: webpage, anchor: anchor)
-    }
-}
-
 extension InlineStickerItemLayer: @retroactive LoomOverlayEffect {
     public var layer: LoomPlatformLayer { self }
     public func play(finished: @escaping () -> Void) {}
@@ -50,11 +43,8 @@ func previewEntry(_ message: Message, bubbled: Bool) -> ChatHistoryEntry {
 }
 
 func installSettings(appUpdateState: @escaping () -> Signal<Value?, NoError>?) {
-    var hooks = SettingsHooks(themePreviewPNG: { Platform.current.pngData(AppTheme.preview($0, wallpaper: $1, backgroundMode: $2)) }, executeInAppLink: { link in
-        if let link = link as? inAppLink { execute(inapp: link) }
-    }, resolveInstantViewUrl: { account, url in
-        resolveInstantViewUrl(account: account, url: url) |> map { $0 as SettingsSearchInAppLinkValue }
-    }, instantViewInAppLink: { inAppLink.instantView(link: $0, webpage: $1, anchor: $2) }, appUpdateState: appUpdateState)
+    var hooks = SettingsHooks()
+    hooks.appUpdateState = appUpdateState
     hooks.makeDrawnChatPreview = { context, accent in
         let interaction = ChatInteraction(chatLocation: .peer(accent ? PeerId(0) : context.peerId), context: context, isLogInteraction: !accent, disableSelectAbility: true)
         return ChatLoomAppearancePreview(interaction: interaction, layout: accent ? .accent : .settings)
@@ -72,8 +62,6 @@ func installSettings(appUpdateState: @escaping () -> Signal<Value?, NoError>?) {
         default: return nil
         }
     }
-    hooks.makeAvatarVideoLayer = SettingsRootAvatarVideoLayer.init
-    hooks.importWallpaperImage = { importWallpaperImage(postbox: $0.postbox, data: $1) }
     SettingsHooks.install(hooks)
     registerAvatarAppActions()
 }
@@ -99,7 +87,7 @@ extension LoomAppDataAccountHooks {
         themeDraft = { [manager = context.sharedContext.accountManager] call, title in
             if let title { return AppearanceThemeDraft.upload(call, title: title) }
             let palette = theme.colors.withUpdatedWallpaper(theme.wallpaper.paletteWallpaper)
-            let preview = SettingsHooks.shared.themePreviewPNG(palette, theme.wallpaper.wallpaper, theme.backgroundMode)
+            let preview = Platform.current.pngData(renderThemePreview(for: palette, wallpaper: theme.wallpaper.wallpaper, backgroundMode: theme.backgroundMode))
             return (nil, palette.toString, preview, { cloud in updateThemeInteractivetly(accountManager: manager) { $0.withUpdatedCloudTheme(cloud) } })
         }
         choosePalette = AppearanceThemeDraft.choosePalette
@@ -145,37 +133,6 @@ private final class SettingsAutoremoveCallbackObject: ShareObject, ShareAutoDele
     override var alwaysEnableDone: Bool { true }
     override func perform(to peerIds: [PeerId], threadId: Int64?, comment: ChatTextInputState? = nil, sendPaidMessageStars: [PeerId: StarsAmount] = [:]) -> Signal<Never, String> { callback(peerIds) |> castError(String.self) }
     override func possibilityPerformTo(_ peer: Peer) -> Bool { !peer.isSecretChat && !peer.isBot && (peer.isUser || peer.groupAccess.canEditGroupInfo) }
-}
-
-private final class SettingsRootAvatarVideoLayer: SettingsAvatarVideoLayer, LoomLayerProvider {
-    private let player: MediaPlayer
-    private let surface = MediaPlayerSurface()
-    private weak var host: PlatformHost?
-    private var isPlaying = false
-    let playsMedia = true
-    let playbackVisibleAncestorID: String?
-    var nativeContent: LoomHostLayer { surface.layer }
-
-    init(context: any AccountContextProtocol, video: TelegramMediaImage.VideoRepresentation, visibleAncestorID: String) {
-        playbackVisibleAncestorID = visibleAncestorID
-        player = MediaPlayer(postbox: context.account.postbox, userLocation: .peer(context.peerId), userContentType: .avatar, reference: MediaResourceReference.standalone(resource: video.resource), streamable: true, video: true, preferSoftwareDecoding: false, enableSound: false, fetchAutomatically: true)
-        player.actionAtEnd = .loop(nil)
-        player.attachPlayerSurface(surface)
-        if let timestamp = video.startTimestamp { player.seek(timestamp: timestamp) }
-    }
-
-    func attached(to host: LoomHost?) { self.host = host as? PlatformHost }
-
-    func update(_ element: Element, size: CGSize, scale: CGFloat, space: LoomColorSpace, theme: LoomTheme) { surface.bounds = CGRect(origin: .zero, size: size) }
-
-    func seekToStart() { player.seek(timestamp: 0) }
-
-    func setPlayable(_ playable: Bool) {
-        let shouldPlay = playable && host?.hostWindow?.isKeyWindow == true
-        guard shouldPlay != isPlaying else { return }
-        isPlaying = shouldPlay
-        if shouldPlay { player.play() } else { player.pause() }
-    }
 }
 
 public func settingsAvatarVideoImages(_ signal: Signal<VideoAvatarGeneratorState, NoError>) -> Signal<(SettingsAvatarVideoState, LoomPixelImage?), NoError> {
