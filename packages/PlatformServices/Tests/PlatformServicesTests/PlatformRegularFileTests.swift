@@ -9,30 +9,9 @@ import Glibc
 import Musl
 #endif
 
-class RegularFileTestCase: XCTestCase {
-    let files = Platform.headless().regularFiles
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+final class PlatformRegularFileTests: FolderTestCase {
+    private let files = Platform.headless().regularFiles
 
-    override func setUpWithError() throws {
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
-    }
-
-    override func tearDownWithError() throws {
-        try FileManager.default.removeItem(at: root)
-    }
-
-    func makeSymbolicLink(at link: URL, to target: URL) throws {
-        do { try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target) } catch {
-            #if os(Windows)
-            throw XCTSkip("Creating symbolic links is unavailable on this host")
-            #else
-            throw error
-            #endif
-        }
-    }
-}
-
-final class PlatformRegularFileTests: RegularFileTestCase {
     func testARangeIsReadThroughALinkOnlyWhenTheCallerAsksForIt() throws {
         let file = root.appendingPathComponent("font.ttf"), link = root.appendingPathComponent("link.ttf")
         try Data(0 ..< 9).write(to: file)
@@ -43,6 +22,23 @@ final class PlatformRegularFileTests: RegularFileTestCase {
         XCTAssertEqual(read.bytes, [2, 3])
         XCTAssertEqual(read.length, 9)
         XCTAssertEqual(files.readFile(file.path) { _ in 2 ..< 4 }?.bytes, [2, 3])
+    }
+
+    func testAStoredFileReplacesTheOneBeingReadAndLeavesNothingBeside() throws {
+        let folder = root.appendingPathComponent(String(repeating: "long", count: 50)), file = folder.appendingPathComponent("picture"), large = Data(repeating: 1, count: 300_000)
+        XCTAssertThrowsError(try PlatformFiles.store(large, to: file))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        for data in [large, Data([2]), Data(), Data([3])] {
+            try files.withContents(of: file) { _ in try PlatformFiles.store(data, to: file) }
+            XCTAssertEqual(try Data(contentsOf: file), data)
+        }
+        #if os(Windows)
+        XCTAssertTrue(try files.withContents(of: file) { _ in PlatformFiles.storeLeavingTheDiskCache(Data([4]), to: file) })
+        #endif
+        try FileManager.default.setAttributes([.posixPermissions: 0o400], ofItemAtPath: file.path)
+        try PlatformFiles.store(large, to: file)
+        XCTAssertEqual(try Data(contentsOf: file), large)
+        XCTAssertEqual(PlatformFiles.entries(folder), ["picture"])
     }
 
     func testOnlyTagsOfLinksAreRefusedWhenAFileIsOpened() {

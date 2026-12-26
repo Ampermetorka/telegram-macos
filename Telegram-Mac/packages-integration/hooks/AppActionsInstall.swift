@@ -111,6 +111,7 @@ private func installStarsAppActions() {
             guard let context = context as? AccountContext else { input.4?.finishPreparation(); return }
             WalletUI.sendStarGiftOnchainOffer(context: context, window: input.0, gift: input.1, amount: input.2, duration: input.3, fundingForm: input.4)
         }
+        registerForAccount(.starsResolveOnchainGiftOffer) { WalletUI.resolveStarGiftOnchainOffer(context: $0, messageId: $1.0, decision: $1.1) }
         registerForAccount(.starsBuyCraftGift) { WalletUI.buyCraftGift(context: $0, window: $1.0, gift: $1.1, ready: $1.2) }
         registerForAccount(.starsPerformOnchainGiftAction) { WalletUI.performOnchainGiftWalletAction(context: $0, window: $1.0, gift: $1.1, action: $1.2, submitted: $1.3, failed: $1.4) }
         registerForAccount(.starsGiftMoveToGiftsAction, whenUnavailable: nil) { context, input in

@@ -5,7 +5,9 @@ import XCTest
 import WinSDK
 #endif
 
-final class PlatformOpenFileTests: RegularFileTestCase {
+final class PlatformOpenFileTests: FolderTestCase {
+    private let files = Platform.headless().regularFiles
+
     private func write(_ bytes: [UInt8], _ path: String) throws -> URL {
         let url = root.appendingPathComponent(path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

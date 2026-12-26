@@ -28,7 +28,6 @@ final class GMagnifyView: HostedPage {
         return view
     }
 
-    /// The press has moved, so its release is not a click.
     var wasDragged = false
     private var progressOverlay: LoomEmbeddedScreen?
     private var finishedProgress: [LoomEmbeddedScreen] = []
@@ -261,13 +260,8 @@ public final class GalleryPageController: PageStripSource {
                 panel.view.deliver(event)
                 return .invoked
             }
-            if let view = self.publicPhotoBadge?.view, view.frame.contains(point) {
-                return .invokeNext
-            } else if let view = self.adButton?.view, view.frame.contains(point) {
-                return .invokeNext
-            } else if let view = self.livePhotoButton?.view, !view.isHidden, view.frame.contains(point) {
-                return .invokeNext
-            }
+            let isOnButton = self.publicPhotoBadge?.view.frame.contains(point) == true || self.adButton?.view.frame.contains(point) == true
+            if isOnButton || self.livePhotoButton.map({ !$0.view.isHidden && $0.view.frame.contains(point) }) == true { return .invokeNext }
             if view.recognition?.hitsControl(at: event.locationInWindow) == true {
                 return .rejected
             }

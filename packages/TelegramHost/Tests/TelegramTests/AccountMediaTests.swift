@@ -582,7 +582,7 @@ final class AccountMediaTests: XCTestCase {
         let request = try XCTUnwrap(StartMapPictures.request(place, try XCTUnwrap(place.serverPoint)))
         box.storeResourceData(request.id, data: Self.photo, synchronous: true)
         StartMapPictures.install()
-        defer { MapPictureHooks.install(nil) }
+        defer { MapSnapshotMediaResource.server = nil }
         let drawn = Self.outcome(fetchMapSnapshotResource(account: Self.account, resource: place))
         guard case let .value(.tempFile(file)) = drawn else { return XCTFail("the picture of the place was not drawn") }
         defer { TempBox.shared.dispose(file) }
@@ -1163,7 +1163,7 @@ final class AccountMediaTests: XCTestCase {
 
     func testAPluginSeesNoSecretChatNoHiddenChatAndNothingInTheHiddenSpace() throws {
         let context = pluginContext().context, runtime = try plugins(context).runtime, friend = TelegramLoomPlugins.pluginPeer(Self.friend), chats = HiddenChatsContext.context(for: Self.account), space = HiddenSpace()
-        let backend = context.loomTelegramReadBackend(visibility: chats.visibility), arguments = try XCTUnwrap(TelegramReadArguments(validating: .chatsLastMessages, values: [.string(friend.id), 2]))
+        let backend = try XCTUnwrap(context.loomTelegramReads(chats)()), arguments = try XCTUnwrap(TelegramReadArguments(validating: .chatsLastMessages, values: [.string(friend.id), 2]))
         func messages() -> Int? {
             Self.outcome(Signal<Int, NoError> { subscriber in
                 ActionDisposable(action: backend.start(.chatsLastMessages, arguments: arguments, emit: { subscriber.putNext($0.asList?.count ?? 0) }, complete: { subscriber.putCompletion() }))

@@ -6,7 +6,8 @@ import XCTest
 import WinSDK
 #endif
 
-final class PlatformDirectoryObservationTests: RegularFileTestCase {
+final class PlatformDirectoryObservationTests: FolderTestCase {
+    private let files = Platform.headless().regularFiles
     private let queue = DispatchQueue(label: "PlatformDirectoryObservationTests")
     private var folder: URL { root.appendingPathComponent("folder", isDirectory: true) }
     private var reports: [Bool] = []

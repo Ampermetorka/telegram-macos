@@ -95,7 +95,7 @@ forget() {
 }
 listed=$(started_by @ENTRY@)
 case ${1-} in
-    --remove) forget @ENTRY@; forget org.telegram.LinkHandler.tg.desktop; exit 0 ;;
+    --remove) forget @ENTRY@; for id in @OWN@; do forget "$id"; done; exit 0 ;;
     --moved) [ -n "$listed" ] && [ ! -e "$(printf '%b' "$listed")" ] || exit 0 ;;
 esac
 mkdir -p "$applications"
@@ -105,6 +105,7 @@ mkdir -p "$applications"
 } > "$entry"
 echo "Added $entry"
 """
+OWN_ENTRIES = ("org.telegram.LinkHandler.tg.desktop", "org.telegram.ShareFiles.desktop")
 FILES = "package-files"
 UNINSTALL = r"""#!/bin/sh
 here=$(dirname "$(readlink -f "$0")")
@@ -330,7 +331,7 @@ def add_menu_entry(tree, desktop, output):
     entry, icon = Path(desktop["entry"]).name, Path(desktop["entry"]).with_suffix(Path(desktop["icon"]).suffix).name
     shutil.copy2(tree / desktop["entry"], output / entry)
     shutil.copy2(tree / desktop["icon"], output / icon)
-    for name, text in (("add-to-menu", MENU.replace("@ENTRY@", entry).replace("@ICON@", icon)), ("uninstall", UNINSTALL.replace("@FILES@", FILES))):
+    for name, text in (("add-to-menu", MENU.replace("@ENTRY@", entry).replace("@OWN@", " ".join(OWN_ENTRIES)).replace("@ICON@", icon)), ("uninstall", UNINSTALL.replace("@FILES@", FILES))):
         script = output / name
         script.write_text(text)
         script.chmod(0o755)
@@ -730,6 +731,9 @@ def smoke(package, program, arguments):
         environment = dict(os.environ)
         if SYSTEM == "Windows":
             environment["PATH"] = os.pathsep.join(map(str, (system_folder(), system_folder().parent)))
+        elif SYSTEM == "Linux":
+            for key, prefix in (("XDG_DATA_HOME", "xdg-data-"), ("XDG_CONFIG_HOME", "xdg-config-")):
+                environment[key] = tempfile.mkdtemp(prefix=prefix, dir=folder)
         shot = folder / "shot.png"
         try:
             result = subprocess.run([*without_network(), str(program), "--root", str(folder / "data"), *arguments, "--shot", str(shot)], cwd=folder, env=environment, capture_output=True, timeout=300)

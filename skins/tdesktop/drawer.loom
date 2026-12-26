@@ -32,7 +32,7 @@ component MenuItem(id, icon, title) {
             Text(title).font(size: 13, weight: .semibold).color("rowText").lineLimit(1)
             if id == "wallet" || id == "news" {
                 HStack(spacing: 0) {
-                    Text(l10n("Badge.New")).font(size: 11, weight: .bold).color(.accentText).lineLimit(1)
+                    Text(l10n("Badge.New")).font(size: 11, weight: .semibold).color(.accentText).lineLimit(1)
                 }.padding(h: 4).frame(height: 17).background("accentFill").cornerRadius(4).margin(leading: 4).id(id + ".new")
             }
             Spacer()
@@ -79,9 +79,9 @@ component NightToggle(on) {
 VStack(spacing: 0, alignment: .leading) {
     ZStack(alignment: .topLeading) {
         ZStack {
-            if !data.hasPhoto {
+            if data.hasPhoto == nil {
                 Circle().background(.accent).frame(width: 48, height: 48)
-                Text(data.initials ?? substring(data.name, 0, 1)).font(size: 20, weight: .semibold).color(.accentText)
+                Text(data.initials ?? substring(data.name, 0, 1)).font(size: 20, weight: .semibold).color(.accentText).id("avatarLetter")
             } else { Image("skin.avatar").frame(width: 48, height: 48) }
         }.frame(width: 48, height: 48).margin(leading: 24, top: 20)
             .hoverColor("clear").pressColor("clear").pressOpacity(1).pressScale(1).onTap { if switchable() { expanded = !expanded } else { skin.open("profile") } }.id("avatar").accessibility(l10n("AccountSettings.MyProfile"), role: "button")
