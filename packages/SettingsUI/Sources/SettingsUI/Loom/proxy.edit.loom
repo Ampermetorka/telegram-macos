@@ -172,7 +172,7 @@ component ProxyLinkCode() {
 component SocketInput(id, value, placeholder, limit) {
     DesktopFormField(focused: focusedField == id, placeholder: placeholder, filled: value != nil && value != "") {
         slot input(fill, hint) {
-            PlainTextInput(text: value, placeholder: hint, fill: fill).limit(limit).id(id).fillWidth()
+            PlainTextInput(text: value, placeholder: hint, fill: fill).limit(limit).id(id).fillWidth().margin(h: -10)
                 .onChange { emit("input", id, newValue) }.onTap { emit("submit", id) }
         }
     }
@@ -216,7 +216,7 @@ if measureButtons {
                     VStack(spacing: 0) {
                         DesktopFormField(focused: focusedField == secretId, placeholder: l10n(kind == "socks5" ? "ProxySettings.Password" : "ProxySettings.Secret"), filled: secretLength > 0) {
                             slot input(fill, hint) {
-                                FieldInput(placeholder: hint, fill: fill).secure(kind != "mtp").secretField("proxy." + secretId).limit(255).id(secretId).fillWidth()
+                                FieldInput(placeholder: hint, fill: fill).secure(kind != "mtp").secretField("proxy." + secretId).limit(255).id(secretId).fillWidth().margin(h: -10)
                                     .onChange { emit("input", secretId, newValue.length) }.onTap { emit("submit", secretId) }
                             }
                         }
