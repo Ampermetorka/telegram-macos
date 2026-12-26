@@ -1,5 +1,6 @@
 title "ChannelMessages.Title"
 meta done = "Navigation.Done"
+meta doneState = "bar"
 meta analytics = "peer_info.direct_messages"
 meta ready = "ready"
 meta priority = "medium"
@@ -23,6 +24,7 @@ state prefix = nil from account.config("me_url_prefix")
 state editedEnabled = nil
 state editedStars = nil
 state customPrice = nil
+state bar = ["loading": false]
 
 func maximumStars() = max(1, maximum ?? 10000)
 func loaded() = data != nil && (data.directMessages != true || monoforum != nil)
@@ -83,9 +85,17 @@ on update(id, value) {
 }
 
 on done() {
-    if loaded() {
-        chats.setDirectMessages(peerId, enabled(), stars())
+    if editedEnabled == nil && editedStars == nil {
         ui.done()
+    } else if loaded() && !bar.loading {
+        bar = ["loading": true]
+        try {
+            await chats.setDirectMessages(peerId, enabled(), stars())
+            ui.done()
+        } catch _ {
+            bar = ["loading": false]
+            ui.info(l10n("UnknownError"))
+        }
     }
 }
 
@@ -139,4 +149,4 @@ SettingsPage(ready: loaded(), sections: [
         }
     }
     Spacer().frame(height: sectionGap)
-}
+}.busy(bar.loading)

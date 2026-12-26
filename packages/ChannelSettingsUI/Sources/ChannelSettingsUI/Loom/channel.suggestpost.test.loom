@@ -13,8 +13,39 @@ test "done keeps the price stored on the direct messages chat" {
     set(peerId: "42", data: ["directMessages": true, "monoforumId": "43", "paidMessageStars": nil])
     set(monoforum: ["paidMessageStars": 1000])
     expect(savedPrice() == 1000)
+    tap("toggle")
+    tap("toggle")
     handle("done")
     expectCall("chats.setDirectMessages", args: ["42", true, 1000], count: 1)
+}
+
+test "done closes at once when nothing was changed" {
+    handle("done")
+    expectCall("chats.setDirectMessages", count: 0)
+    expectCall("ui.done", count: 1)
+}
+
+test "the page waits for the answer before it closes" {
+    scenario("saving")
+    handle("update", args: ["price", 0.25])
+    handle("done")
+    expect(bar.loading)
+    expectCall("ui.done", count: 0)
+    tap("toggle")
+    handle("done")
+    expect(enabled() && stars() == 2500)
+    expectCall("chats.setDirectMessages", args: ["42", true, 2500], count: 1)
+}
+
+test "a refused price stays on the page and can be saved again" {
+    scenario("refused")
+    handle("update", args: ["price", 0.25])
+    handle("done")
+    expectCall("ui.done", count: 0)
+    expectCall("ui.info", count: 1)
+    expect(!bar.loading && stars() == 2500)
+    handle("done")
+    expectCall("chats.setDirectMessages", count: 2)
 }
 
 test "done waits for the direct messages chat" {

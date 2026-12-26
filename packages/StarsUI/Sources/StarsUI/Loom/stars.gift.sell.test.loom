@@ -51,6 +51,20 @@ test "switching currency converts the price at the TON rate as the native screen
     expect(convertPrice(".5", "ton") == "115")
 }
 
+test "a look at the price in the other currency brings the typed price back" {
+    handle("input", args: ["amount", "125"])
+    handle("toggle", args: ["onlyTon"])
+    expect(currency == "ton" && amountText == "0.54")
+    handle("toggle", args: ["onlyTon"])
+    expect(currency == "stars" && amountText == "125")
+    handle("toggle", args: ["onlyTon"])
+    handle("input", args: ["amount", "1.5"])
+    handle("toggle", args: ["onlyTon"])
+    expect(amountText == "346")
+    handle("toggle", args: ["onlyTon"])
+    expect(amountText == "1.5")
+}
+
 test "an initial TON price shows without trailing zeros" {
     expect(tonInputText(1500000000) == "1.5")
     expect(tonInputText(2000000000) == "2")

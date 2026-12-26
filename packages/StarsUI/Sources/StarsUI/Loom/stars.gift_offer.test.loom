@@ -58,6 +58,29 @@ test "switching the currency keeps an empty amount empty" {
     expect(state("amountText") == "")
 }
 
+test "a look at the offer in the other currency brings the typed offer back" {
+    handle("input", args: ["amount", "125"])
+    handle("currencyPicked", args: ["TON"])
+    expect(amountText == "0.54")
+    handle("currencyPicked", args: ["XTR"])
+    expect(amountText == "125" && validAmount(amount(amountText, currency)))
+    handle("currencyPicked", args: ["TON"])
+    handle("input", args: ["amount", "1,5"])
+    handle("currencyPicked", args: ["XTR"])
+    expect(amountText == "346")
+    handle("currencyPicked", args: ["TON"])
+    expect(amountText == "1,5")
+}
+
+test "the heading and the explanation name the chosen currency" {
+    scenario("ready")
+    expect(element("amountHeader").text == "STARS TO OFFER")
+    expect(contains(element("amountHelp").text, "number of Stars"))
+    handle("currencyPicked", args: ["TON"])
+    expect(element("amountHeader").text == "GRAMS TO OFFER")
+    expect(contains(element("amountHelp").text, "number of Grams") && contains(element("amountHelp").text, "Desk Calendar #234"))
+}
+
 test "a tiny TON offer is not estimated at whole dollars" {
     set(currency: "TON")
     handle("input", args: ["amount", "0.00001"])
