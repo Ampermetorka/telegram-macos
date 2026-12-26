@@ -15,6 +15,9 @@ import zlib
 from collections import Counter
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from l10n_catalog import CatalogError, read_catalog
+
 SYSTEM = platform.system()
 LIBRARY = {"Windows": "{}.dll", "Darwin": "lib{}.dylib"}.get(SYSTEM, "lib{}.so").format
 PROGRAM = {"Windows": "{}.exe"}.get(SYSTEM, "{}").format
@@ -151,12 +154,22 @@ def named_files(tree, pattern):
     return [Path(path) for path in found]
 
 
+def pack_strings(source, target):
+    try:
+        words = {key: entry.value for key, entry in read_catalog(source).items()}
+    except CatalogError as error:
+        sys.exit(str(error))
+    target.write_bytes(plistlib.dumps(words, fmt=plistlib.FMT_BINARY))
+
+
 def copy_data(tree, pattern, output):
     for source in named_files(tree, pattern):
         folder = output / source.parent.name if source.parent.suffix == ".lproj" else output
         folder.mkdir(exist_ok=True)
         if source.is_dir():
             shutil.copytree(source, folder / source.name)
+        elif source.suffix == ".strings":
+            pack_strings(source, folder / source.name)
         else:
             shutil.copy2(source, folder / source.name)
 

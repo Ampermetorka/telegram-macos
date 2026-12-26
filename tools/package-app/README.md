@@ -24,7 +24,7 @@ A `package.json` in `--tree` names what goes in:
 | `programs` | The products to build. The first one is the app, the others are its helpers |
 | `script` | For an app with its own build script, instead of `crates`, `window`, `assembled`, `rust` and `resources`: the script takes `--configuration` and `--engine`, and its `HELPERS`, the products of each package, are the helpers, packed with the resources of their packages. What its `build_helpers(folder, jobs)` puts into a folder beside them, such as their data files, is packed too. The links it leaves beside the app to files of the repository are packed as those files. Linux only |
 | `engine` | With `script`: the script that stages the engine, in `.build/engine` of `--tree` or in the folder that `TELEGRAM_ENGINE` names |
-| `data` | More files and folders, as patterns relative to `--tree`. A file of a `.lproj` folder keeps that folder |
+| `data` | More files and folders, as patterns relative to `--tree`. A file of a `.lproj` folder keeps that folder, and a `.strings` file becomes the binary table that Xcode makes of it for the Mac app, so that the app doesn't read the whole text at every start |
 | `desktop` | The `.desktop` file and the icon. The package gets `add-to-menu`, which writes the menu entry for the place where the folder lies. Linux only |
 | `crates` | Rust static libraries: the variable that tells `Package.swift` where one is, and its folder |
 | `window` | Loom's window library: its variable, its crate and its name. It is linked dynamically and lies beside the app |

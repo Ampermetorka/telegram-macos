@@ -24,14 +24,14 @@ public enum LoomPrelude {
     }
 
     public static func styled(tokens: [String: Int]) -> String {
-        var text = telegram
+        var changes: [(old: String, new: String)] = []
         let fixed = ["tooltipGap": 4, "tooltipEdge": 10, "modalHeaderHeight": 56, "modalFooterHeight": 60, "alertWidth": 280, "alertOptionsWidth": 350, "profileValueLeading": 14, "profileValueSize": 0, "profileColoredBody": 1, "profileCompactHeader": 0, "profileAvatarSize": 120, "profileMediaList": 0, "profileFieldLayout": 0, "profileGiftGlass": 1, "walletCardFlight": 0, "giftDetailWidth": 0, "modalCloseTrailing": 0, "toastMeasureInWindow": 0, "chatStackBack": 0, "messageMenuLayout": 0, "compactPlayer": 0, "chatDateCalendar": 0, "datePillFullWidth": 0, "folderSettingsLayout": 0, "proxySettingsLayout": 0, "languagePackLayout": 0, "accountInfoLayout": 0, "dataStorageLayout": 0, "notificationSettingsLayout": 0, "mediaSendDialog": 0]
         for (name, value) in tokenDefaults.merging(fixed, uniquingKeysWith: { _, rhs in rhs }) {
             guard let adjusted = token(name, in: tokens), adjusted != value else { continue }
-            text = text.replacingOccurrences(of: "let \(name) = \(value)\n", with: "let \(name) = \(adjusted)\n")
+            changes.append(("let \(name) = \(value)\n", "let \(name) = \(adjusted)\n"))
         }
-        if let infoInset = tokens["infoInset"] { text = text.replacingOccurrences(of: "let infoInset = pageInset\n", with: "let infoInset = \(infoInset)\n") }
-        return text
+        if let infoInset = tokens["infoInset"] { changes.append(("let infoInset = pageInset\n", "let infoInset = \(infoInset)\n")) }
+        return LoomTelegramResources.replacing(changes, in: telegram)
     }
 
     static func load() -> String {
@@ -63,8 +63,7 @@ public enum LoomPrelude {
 
     public static func expand(_ text: String) -> String {
         let source = text.hasSuffix("\n") ? String(text.dropLast()) : text
-        return source.replacingOccurrences(of: "{{barFadeColors}}", with: barFadeColors, options: .literal)
-            .replacingOccurrences(of: "{{barFadeStops}}", with: barFadeStops, options: .literal)
+        return LoomTelegramResources.replacing([("{{barFadeColors}}", barFadeColors), ("{{barFadeStops}}", barFadeStops)], in: source)
     }
 
     static let barFadeSolid = 0.4

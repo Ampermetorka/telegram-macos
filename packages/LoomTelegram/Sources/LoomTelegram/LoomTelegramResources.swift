@@ -18,7 +18,25 @@ enum LoomTelegramResources {
     }
 
     static func normalized(_ text: String) -> String {
-        text.replacingOccurrences(of: "\r\n", with: "\n")
+        replacing([("\r\n", "\n")], in: text)
+    }
+
+    static func replacing(_ changes: [(old: String, new: String)], in text: String) -> String {
+        let changes = changes.map { (old: Array($0.old.utf8), new: Array($0.new.utf8)) }.filter { !$0.old.isEmpty }
+        guard !changes.isEmpty else { return text }
+        let starts = (0 ... UInt8.max).map { byte in changes.contains { $0.old[0] == byte } }, bytes = Array(text.utf8)
+        var result: [UInt8] = [], index = 0, copied = 0
+        while index < bytes.count {
+            if starts[Int(bytes[index])], let change = changes.first(where: { bytes[index...].starts(with: $0.old) }) {
+                result += bytes[copied..<index]
+                result += change.new
+                index += change.old.count
+                copied = index
+            } else {
+                index += 1
+            }
+        }
+        return copied == 0 ? text : String(decoding: result + bytes[copied...], as: UTF8.self)
     }
 
     static func markdown(_ name: String) -> String? {

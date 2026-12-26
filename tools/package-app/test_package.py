@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import plistlib
 import shutil
 import struct
 import subprocess
@@ -14,6 +15,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import package
+from l10n_catalog import read_catalog
 
 X64, ARM64 = 0x8664, 0xAA64
 START, SECTION = 0x1000, 0x400
@@ -280,7 +282,10 @@ class TelegramPackageTests(unittest.TestCase):
                 if loom or not pattern.startswith("../Loom/"):
                     package.copy_data(HOST, pattern, output)
             self.assertEqual((output / "zoneinfo/zoneinfo64.res").is_file(), loom)
-            self.assertGreater((output / "en.lproj/Localizable.strings").stat().st_size, 0)
+            for source in (REPOSITORY / "Telegram-Mac").glob("*.lproj/Localizable.strings"):
+                packed = (output / source.parent.name / source.name).read_bytes()
+                self.assertTrue(packed.startswith(b"bplist00"), source)
+                self.assertEqual(plistlib.loads(packed), {key: entry.value for key, entry in read_catalog(source).items()}, source)
             self.assertEqual({path.name for path in output.glob("*.lproj")}, {path.parent.name for path in (REPOSITORY / "Telegram-Mac").glob("*.lproj/Localizable.strings")})
 
     def test_the_build_script_finds_its_neighbours_when_it_is_loaded_from_elsewhere(self):
@@ -330,7 +335,7 @@ class LinuxPackageTests(unittest.TestCase):
                      "app/.build/debug/Some_Some.bundle/screen.loomb", "app/.build/modules/Some.h", "app/data/en.lproj/Localizable.strings", "app/data/en.lproj/MainMenu.xib",
                      "Helpers/.build/release/Fonts_Fonts.resources/math.otf", "Helpers/.build/release/Some_Some.bundle/other.loomb",
                      "app/data/de.lproj/Localizable.strings", "app/data/duck.tgs", "app/data/zoneinfo/zones.res"):
-            self.put(name)
+            self.put(name, '"Key" = "One\\n\u00e9";'.encode("utf-16") if name.endswith(".strings") else b"x")
         self.link("app/.build/debug/en.lproj", "app/data/en.lproj")
         self.link("app/.build/debug/duck.tgs", "app/data/duck.tgs")
         self.link("app/.build/debug/Some.h", "app/.build/modules/Some.h")
@@ -341,6 +346,13 @@ class LinuxPackageTests(unittest.TestCase):
                          {"Telegram.bin", "Helper", "LICENSE.txt", "duck.tgs", "en.lproj/Localizable.strings", "de.lproj/Localizable.strings",
                           "zoneinfo/zones.res", "Some_Some.bundle/screen.loomb", "Fonts_Fonts.resources/math.otf", "telegram.desktop", "telegram.png", "add-to-menu"})
         self.assertEqual([path for path in self.output.rglob("*") if path.is_symlink()], [])
+        for language in ("en", "de"):
+            self.assertEqual(plistlib.loads((self.output / f"{language}.lproj/Localizable.strings").read_bytes()), {"Key": "One\n\u00e9"})
+
+    def test_words_that_cannot_be_read_stop_the_packaging(self):
+        self.put("app/data/en.lproj/Localizable.strings", '"Key" = "One"'.encode("utf-16"))
+        with self.assertRaisesRegex(SystemExit, "Localizable.strings:1: expected a quoted localization key and value"):
+            package.copy_data(self.root / "app", "data/*.lproj/Localizable.strings", self.root)
 
     def test_a_new_helper_and_its_data_come_from_the_build_script(self):
         script = (

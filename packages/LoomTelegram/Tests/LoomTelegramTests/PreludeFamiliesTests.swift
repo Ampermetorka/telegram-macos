@@ -31,6 +31,29 @@ final class PreludeFamiliesTests: XCTestCase {
         XCTAssertEqual(Set(LoomSkinContracts.all.keys.map(LoomSkinContracts.component)).subtracting(owners.keys), [])
     }
 
+    func testChangesOfATextAreMadeInOnePassAndLeaveTheRestAlone() {
+        XCTAssertEqual(LoomTelegramResources.normalized("a\r\nb\rc\n\r\n\u{1F600}"), "a\nb\rc\n\n\u{1F600}")
+        XCTAssertEqual(LoomTelegramResources.replacing([("a", "b"), ("b", "ca")], in: "ab\u{E9}aa"), "bca\u{E9}bb")
+        XCTAssertEqual(LoomTelegramResources.replacing([("aa", "")], in: "aaab"), "ab")
+        XCTAssertEqual(LoomTelegramResources.replacing([("", "b")], in: "a"), "a")
+        let bars = LoomPrelude.expand("{{barFadeColors}} {{barFadeStops}} {{other}}\n\n")
+        XCTAssertEqual(bars, "\(LoomPrelude.barFadeColors) \(LoomPrelude.barFadeStops) {{other}}\n")
+        XCTAssertFalse(LoomPrelude.telegram.contains("{{bar"))
+    }
+
+    func testTheSizesOfASkinReplaceTheOnesOfThePrelude() {
+        XCTAssertEqual(LoomPrelude.styled(tokens: [:]), LoomPrelude.telegram)
+        XCTAssertEqual(LoomPrelude.styled(tokens: ["pageInset": 20, "tooltipGap": 4]), LoomPrelude.telegram)
+        let tokens = ["density": 125, "rowInset": 9, "infoInset": 12, "tooltipGap": 7]
+        let before = LoomPrelude.telegram.split(separator: "\n"), after = LoomPrelude.styled(tokens: tokens).split(separator: "\n")
+        let changed = zip(before, after).filter { $0 != $1 }.map { "\($1)" }
+        XCTAssertEqual(before.count, after.count)
+        for line in ["let pageInset = 25", "let rowInset = 9", "let infoInset = 12", "let tooltipGap = 7", "let listRowHeight = 50"] {
+            XCTAssertEqual(changed.filter { $0 == line }.count, 1, line)
+        }
+        XCTAssertEqual(changed.count, LoomPrelude.tokenDefaults.count + 2)
+    }
+
     func testExampleKeysDistinguishQuotedCallsAndCapitalizedLibraries() {
         let vocabulary = LoomScreenExampleVocabulary(components: ["Text"], libraries: ["Demo"])
         let line = #"Text("Demo.skip()").transition("softGrow").onTap { Demo.run() }"#
