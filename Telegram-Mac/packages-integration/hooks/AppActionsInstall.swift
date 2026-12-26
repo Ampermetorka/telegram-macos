@@ -10,7 +10,6 @@ import ChatModeTypes
 import InputTextView
 import SettingsUI
 import FeatureScreensUI
-import ChatExportUI
 import GroupCallScreenUI
 import CallsUI
 import StarsUI
@@ -84,7 +83,6 @@ func installAppActions() {
     AppHooks.install(account: { appDelegate?.currentApplicationContext?.context }, appUpdateState: loomAppUpdateState)
     FeatureNavigationHooks.isEmptyChatController = isEmptyChatPane
     FeatureNavigationHooks.emptyChatTakesTyping = { PluginMount.emptyPane($0)?.page?.takeTyping() ?? false }
-    sweepExportStaging()
     installWalletAppActions()
     installPeerInfoAppActions()
     installSettingsAppActions()
