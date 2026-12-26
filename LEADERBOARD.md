@@ -99,8 +99,8 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 | 50 | [@ludislav](https://github.com/ludislav) | 990 | Legend | 29 | 7 | 30 |
 | 51 | [@SrlDnk](https://github.com/SrlDnk) | 974 | Legend | 29 | 7 | – |
 | 52 | [@tkorsi](https://github.com/tkorsi) | 963 | Legend | 18 | 11 | 3 |
-| 53 | [@Zeosp](https://github.com/Zeosp) | 868 | Legend | 20 | 8 | 50 |
-| 54 | [@VolokhMike](https://github.com/VolokhMike) | 855 | Legend | 11 | 7 | 231 |
+| 53 | [@VolokhMike](https://github.com/VolokhMike) | 893 | Legend | 12 | 7 | 231 |
+| 54 | [@Zeosp](https://github.com/Zeosp) | 868 | Legend | 20 | 8 | 50 |
 | 55 | [@jettsba](https://github.com/jettsba) | 854 | Legend | 25 | 3 | 75 |
 | 56 | [@gulldan](https://github.com/gulldan) | 839 | Legend | 10 | 8 | 188 |
 | 57 | [@KLFzx](https://github.com/KLFzx) | 814 | Legend | 18 | 7 | 3 |
