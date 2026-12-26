@@ -41,3 +41,22 @@ test "folder picker and media group toggles update state" {
     tap("media_all")
     expect(count(state("excluded")) == 0)
 }
+
+test "export refuses an empty selection and accepts a section again" {
+    set(defaultSections: 10, folder: ["path": "/tmp/export"])
+    tap("contacts")
+    tap("chats_all")
+    expect(count(selectedSections()) == 0)
+    handle("primary")
+    expectCall("ui.done", count: 0)
+    tap("chats_all")
+    expect(count(selectedSections()) == 6)
+    tap("chats_all")
+    tap("contacts")
+    expect(count(selectedSections()) == 1)
+    tap("contacts")
+    expect(count(selectedSections()) == 0)
+    tap("sessions")
+    handle("primary")
+    expectCall("ui.done", count: 1)
+}
