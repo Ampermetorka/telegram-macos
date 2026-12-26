@@ -61,7 +61,7 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 | 12 | [@savvax](https://github.com/savvax) | 3694 | Legend | 72 | 33 | 297 |
 | 13 | [@adirov](https://github.com/adirov) | 3355 | Legend | 53 | 29 | 413 |
 | 14 | [@Jevga22](https://github.com/Jevga22) | 3110 | Legend | 75 | 25 | 57 |
-| 15 | [@scarexx](https://github.com/scarexx) | 3045 | Legend | 96 | 31 | 154 |
+| 15 | [@scarexx](https://github.com/scarexx) | 3095 | Legend | 97 | 32 | 154 |
 | 16 | [@vezmenov](https://github.com/vezmenov) | 3015 | Legend | 83 | 15 | 154 |
 | 17 | [@shttrkk](https://github.com/shttrkk) | 2949 | Legend | 73 | 27 | 165 |
 | 18 | [@MYRSGRAL](https://github.com/MYRSGRAL) | 2780 | Legend | 167 | 41 | 452 |
