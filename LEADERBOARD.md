@@ -47,8 +47,8 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 
 | # | Contributor | Points | Title | Merged PRs | Hard or expert | Arena |
 |---:|---|---:|---|---:|---:|---:|
-| 1 🥇 | [@lexeler](https://github.com/lexeler) | 17238 | Legend | 217 | 126 | 4727 |
-| 2 🥈 | [@kremnyi](https://github.com/kremnyi) | 16101 | Legend | 788 | 123 | 3479 |
+| 1 🥇 | [@lexeler](https://github.com/lexeler) | 17248 | Legend | 218 | 126 | 4727 |
+| 2 🥈 | [@kremnyi](https://github.com/kremnyi) | 16176 | Legend | 789 | 124 | 3479 |
 | 3 🥉 | [@lincoln-study](https://github.com/lincoln-study) | 9087 | Legend | 129 | 74 | 2367 |
 | 4 | [@PeterTokmakov](https://github.com/PeterTokmakov) | 7916 | Legend | 376 | 89 | 1309 |
 | 5 | [@akamevsworld](https://github.com/akamevsworld) | 7649 | Legend | 353 | 62 | 3431 |
@@ -93,11 +93,11 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 | 44 | [@Asofwar](https://github.com/Asofwar) | 1141 | Legend | 30 | 6 | 227 |
 | 45 | [@yakushevhk](https://github.com/yakushevhk) | 1108 | Legend | 70 | 5 | 243 |
 | 46 | [@thmoscow-byte](https://github.com/thmoscow-byte) | 1107 | Legend | 26 | 11 | 9 |
-| 47 | [@TysikGG](https://github.com/TysikGG) | 1038 | Legend | 60 | 10 | 150 |
-| 48 | [@egoritak](https://github.com/egoritak) | 1025 | Legend | 22 | 10 | – |
-| 49 | [@v0id-core](https://github.com/v0id-core) | 1024 | Legend | 52 | 6 | 16 |
-| 50 | [@ludislav](https://github.com/ludislav) | 990 | Legend | 29 | 7 | 30 |
-| 51 | [@SrlDnk](https://github.com/SrlDnk) | 974 | Legend | 29 | 7 | – |
+| 47 | [@SrlDnk](https://github.com/SrlDnk) | 1049 | Legend | 30 | 8 | – |
+| 48 | [@v0id-core](https://github.com/v0id-core) | 1049 | Legend | 53 | 6 | 16 |
+| 49 | [@TysikGG](https://github.com/TysikGG) | 1038 | Legend | 60 | 10 | 150 |
+| 50 | [@egoritak](https://github.com/egoritak) | 1025 | Legend | 22 | 10 | – |
+| 51 | [@ludislav](https://github.com/ludislav) | 990 | Legend | 29 | 7 | 30 |
 | 52 | [@tkorsi](https://github.com/tkorsi) | 963 | Legend | 18 | 11 | 3 |
 | 53 | [@VolokhMike](https://github.com/VolokhMike) | 893 | Legend | 12 | 7 | 231 |
 | 54 | [@Zeosp](https://github.com/Zeosp) | 868 | Legend | 20 | 8 | 50 |
@@ -127,8 +127,8 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 | 78 | [@Tomato1337](https://github.com/Tomato1337) | 526 | Core | 13 | 7 | – |
 | 79 | [@c1osed1](https://github.com/c1osed1) | 524 | Core | 23 | 2 | – |
 | 80 | [@toolittlecakes](https://github.com/toolittlecakes) | 510 | Core | 15 | 3 | – |
-| 81 | [@NoCodeBugsFree](https://github.com/NoCodeBugsFree) | 476 | Core | 13 | 4 | – |
-| 82 | [@ymiletsgo-design](https://github.com/ymiletsgo-design) | 471 | Core | 26 | 1 | – |
+| 81 | [@ymiletsgo-design](https://github.com/ymiletsgo-design) | 481 | Core | 27 | 1 | – |
+| 82 | [@NoCodeBugsFree](https://github.com/NoCodeBugsFree) | 476 | Core | 13 | 4 | – |
 | 83 | [@vitalikgpt](https://github.com/vitalikgpt) | 469 | Core | 15 | 3 | – |
 | 84 | [@kirrpletnev-svg](https://github.com/kirrpletnev-svg) | 450 | Core | 20 | 4 | 25 |
 | 85 | [@letmehateu](https://github.com/letmehateu) | 446 | Core | 20 | 4 | – |
