@@ -47,7 +47,7 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 
 | # | Contributor | Points | Title | Merged PRs | Hard or expert | Arena |
 |---:|---|---:|---|---:|---:|---:|
-| 1 🥇 | [@lexeler](https://github.com/lexeler) | 17408 | Legend | 219 | 126 | 4877 |
+| 1 🥇 | [@lexeler](https://github.com/lexeler) | 17483 | Legend | 220 | 127 | 4877 |
 | 2 🥈 | [@kremnyi](https://github.com/kremnyi) | 16271 | Legend | 792 | 125 | 3479 |
 | 3 🥉 | [@lincoln-study](https://github.com/lincoln-study) | 9215 | Legend | 132 | 75 | 2367 |
 | 4 | [@PeterTokmakov](https://github.com/PeterTokmakov) | 7916 | Legend | 376 | 89 | 1309 |
@@ -142,15 +142,15 @@ Titles: Newcomer, Contributor (50), Regular (150), Core (300), Legend (600).
 | 93 | [@0443n](https://github.com/0443n) | 365 | Core | 15 | 2 | 15 |
 | 94 | [@artembyblik337](https://github.com/artembyblik337) | 364 | Core | 19 | 0 | – |
 | 95 | [@LDY55](https://github.com/LDY55) | 349 | Core | 19 | 1 | 84 |
-| 96 | [@sashcheka](https://github.com/sashcheka) | 311 | Core | 18 | 0 | 3 |
-| 97 | [@Igor-bite](https://github.com/Igor-bite) | 302 | Core | 6 | 2 | – |
-| 98 | [@ixorium1337](https://github.com/ixorium1337) | 298 | Regular | 12 | 6 | – |
-| 99 | [@melonqww](https://github.com/melonqww) | 289 | Regular | 10 | 2 | – |
-| 100 | [@Chr0mat1x](https://github.com/Chr0mat1x) | 278 | Regular | 12 | 2 | – |
-| 101 | [@starsinc1708](https://github.com/starsinc1708) | 276 | Regular | 58 | 0 | – |
-| 102 | [@funkovx](https://github.com/funkovx) | 271 | Regular | 8 | 2 | – |
-| 103 | [@synt2x](https://github.com/synt2x) | 271 | Regular | 25 | 0 | 3 |
-| 104 | [@tempalov](https://github.com/tempalov) | 257 | Regular | 7 | 1 | – |
+| 96 | [@tempalov](https://github.com/tempalov) | 332 | Core | 8 | 2 | – |
+| 97 | [@sashcheka](https://github.com/sashcheka) | 311 | Core | 18 | 0 | 3 |
+| 98 | [@Igor-bite](https://github.com/Igor-bite) | 302 | Core | 6 | 2 | – |
+| 99 | [@ixorium1337](https://github.com/ixorium1337) | 298 | Regular | 12 | 6 | – |
+| 100 | [@melonqww](https://github.com/melonqww) | 289 | Regular | 10 | 2 | – |
+| 101 | [@Chr0mat1x](https://github.com/Chr0mat1x) | 278 | Regular | 12 | 2 | – |
+| 102 | [@starsinc1708](https://github.com/starsinc1708) | 276 | Regular | 58 | 0 | – |
+| 103 | [@funkovx](https://github.com/funkovx) | 271 | Regular | 8 | 2 | – |
+| 104 | [@synt2x](https://github.com/synt2x) | 271 | Regular | 25 | 0 | 3 |
 | 105 | [@Stolasbaby](https://github.com/Stolasbaby) | 251 | Regular | 13 | 4 | 6 |
 | 106 | [@Gwsq](https://github.com/Gwsq) | 237 | Regular | 11 | 0 | – |
 | 107 | [@nikinamitech-cloud](https://github.com/nikinamitech-cloud) | 228 | Regular | 6 | 2 | 3 |
