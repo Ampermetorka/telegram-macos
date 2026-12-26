@@ -51,15 +51,11 @@ func pickable() = filter(stored.commands, c => customOf(c.id) == nil && actionBy
 func matches(command, typed) = names.fits(l10n(command.title) + "\n" + sectionTitle(command.section), typed)
 func refusal(text) = text == "" ? l10n("ShortcutsController.Notice.Unsupported") : (catalog.isSystem(text) ? l10n("ShortcutsController.Notice.System", catalog.label(text)) : (catalog.isTaken(text) ? l10n("ShortcutsController.Notice.Taken", catalog.label(text)) : (catalog.needsModifier(text) ? keyLabel(l10n("ShortcutsController.Notice.NeedsModifier")) : "")))
 
-func startRecording(id) {
-    recording = id
-    recordingCustom = ""
-    notice = ""
-}
-
-func startRecordingCustom(id) {
-    recording = ""
-    recordingCustom = id
+func startRecording(action, command) {
+    picking = false
+    query = ""
+    recording = action
+    recordingCustom = command
     notice = ""
 }
 
@@ -120,21 +116,19 @@ on open(id) {
         picking = !picking
         query = ""
     } else if startsWith(id, "pick:") {
-        picking = false
-        query = ""
-        startRecordingCustom(substring(id, 5))
+        startRecording("", substring(id, 5))
     } else if startsWith(id, "custom:") {
         let command = substring(id, 7)
         if recordingCustom == command {
             stopRecording()
         } else {
-            startRecordingCustom(command)
+            startRecording("", command)
         }
     } else if action != nil && action.editable {
         if recording == id {
             stopRecording()
         } else {
-            startRecording(id)
+            startRecording(id, "")
         }
     }
 }

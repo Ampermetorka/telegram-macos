@@ -65,3 +65,24 @@ test "reset leaves another scope using the same key alone" {
     expectCall("ui.choose", count: 0)
     expectCall("app.setShortcuts", args: [[["id": "global_search", "key": "cmd+E"]], []], count: 1)
 }
+
+test "the command search and the shortcut recorder never take keys together" {
+    tap("add_shortcut")
+    handle("search", args: ["command_search", "Calls"])
+    tap("edit_media")
+    expect(recording == "edit_media" && !picking && query == "")
+    tap("add_shortcut")
+    expect(picking && recording == "" && query == "")
+    tap("pick:show_calls")
+    expect(recordingCustom == "show_calls" && !picking)
+    expectCall("app.setShortcuts", count: 0)
+}
+
+test "editing a saved command also closes the command search" {
+    set(stored: ["overrides": [], "custom": [["command": "show_calls", "key": "cmd+J"]], "commands": stored.commands])
+    tap("add_shortcut")
+    handle("search", args: ["command_search", "Chats"])
+    tap("custom:show_calls")
+    expect(recordingCustom == "show_calls" && !picking && query == "")
+    expectCall("app.setShortcuts", count: 0)
+}
