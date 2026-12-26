@@ -1,9 +1,10 @@
-import AppAnalytics
 import AppWiring
+import ChatCore
 import FeatureNavigation
-import StoriesUI
+import Postbox
 import TelegramContext
 import XCTest
+@testable import StoriesUI
 
 final class StoriesWiringTests: WiringTestCase {
     func testEveryAppAnswersTheViewerPostingAndTheArchive() throws {
@@ -31,14 +32,12 @@ final class StoriesWiringTests: WiringTestCase {
     func testTheReplyFieldOfAStoryReportsItsText() throws {
         let context = try account()
         AppHooks.install { nil }
-        let session = StoriesHooks.shared.makeStoryChatSession(context, Analytics.shared.unresolvedContext())
-        defer { session.clean() }
+        let chat = ChatInteraction(chatLocation: .peer(PeerId(0)), context: context), query = ChatContextQuerySubscription()
+        defer { query.cancel(); chat.endEmbeddedSession() }
         var texts: [String] = []
-        session.onInputStateChanged = { input, _, _, _, _ in texts.append(input.inputText) }
-        let observing = session.startObservingInput()
+        let observing = chat.observeStoryInput(query) { value, _, _ in texts.append(value.effectiveInput.inputText) }
         defer { observing.dispose() }
-        session.updateEffectiveInputState(.init(inputText: "Hello"))
-        XCTAssertTrue(session.interactionContext === context)
+        chat.update { $0.withUpdatedEffectiveInputState(.init(inputText: "Hello")) }
         waitUntil("the text of the field arrives") { texts.last == "Hello" }
     }
 }

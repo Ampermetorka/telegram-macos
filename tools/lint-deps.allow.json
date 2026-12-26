@@ -163,6 +163,7 @@
   "RepliesPeerIds -> SharedCore": "Uses Telegram peer IDs and namespaces.",
   "StatisticsUI -> FeatureNavigation": "Uses typed feature navigation actions or one of their input and result types.",
   "StoriesUI -> ChatCore": "Uses shared message entity spans for story captions and stream messages.",
+  "StoriesUI -> ChatInputPanel": "Replies to a story with the suggestions, the paste rules and the send-as button of the chat itself instead of through closures of the app.",
   "StoryContent -> LoomCore": "The lists of stories publish their state as Loom values; declared in both manifests until now",
   "StoryCreation -> InputView": "The caption of a story draft is the text state of the message field; moved from StoriesUI",
   "StoryRules -> LoomCore": "The rules of the story editor answer the documents with Loom values; declared in both manifests until now",

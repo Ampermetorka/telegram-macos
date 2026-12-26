@@ -746,7 +746,7 @@ private final class StoryCreationSession {
     private var candidates: [PeerId: Peer] = [:]
     private let renderQueue = Queue(name: "StoryCreationImport")
 
-    private var captionSuggestions: (any StoryCaptionSuggestionsHost)?
+    private var captionSuggestions: InputContextHelper?
     private var captionMention: StoryCaptionMention?
     private var captionMentionPeers = Set<PeerId>()
 
@@ -925,14 +925,15 @@ private final class StoryCreationSession {
         captionView.setEditorAccessibilityLabel(L.story.creationViewStoryCaption)
         if let context {
             captionView.context = context
-            captionSuggestions = StoriesHooks.shared.makeStoryCaptionSuggestions(context, { [weak self] in
+            let interaction = ChatInteraction(chatLocation: .peer(context.peerId), context: context)
+            interaction.movePeerToInput = { [weak self] in self?.insertCaptionMention($0) }
+            captionSuggestions = InputContextHelper(chatInteraction: interaction)
+            captionSuggestions?.getHeight = { [weak self] in
                 guard let self else { return 0 }
                 let stage = self.currentStageFrame
                 let captionTop = stage.maxY - 14 - self.captionHeight
                 return min(168, max(0, captionTop - 10))
-            }, { [weak self] peer in
-                self?.insertCaptionMention(peer)
-            })
+            }
         }
         captionView.interactions.responderDidUpdate = { [weak self] in
             guard let self else { return }
@@ -1115,7 +1116,7 @@ private final class StoryCreationSession {
         if hostView?.window?.focusTarget === captionView.responder, textHeight > size.height {
             captionView.scrollToCursor()
         }
-        captionSuggestions?.updateLayoutIfVisible(animated: false)
+        captionSuggestions?.updateLayout(motion: .null)
     }
 
     private func syncTimelineControls() {
@@ -1277,7 +1278,7 @@ private final class StoryCreationSession {
               captionMention?.query == query, let ids = args[1].asList else { return }
         let peers = ids.compactMap { Int64($0.text).flatMap { candidates[PeerId($0)] } }
         captionMentionPeers = Set(peers.map(\.id))
-        captionSuggestions?.showMentions(peers, in: hostView, relativeView: captionView.scrollView, animated: false)
+        captionSuggestions?.context(with: peers.isEmpty ? nil : .mentions(peers), for: hostView, relativeView: captionView.scrollView, animated: false)
     }
 
     func dismissCaptionMentions() {
@@ -1286,7 +1287,8 @@ private final class StoryCreationSession {
         captionMentionPeers.removeAll()
         candidates.removeAll()
         send("captionQuery", [.null])
-        captionSuggestions?.dismiss(in: hostView, relativeView: captionView.scrollView)
+        captionSuggestions?.viewWillRemove()
+        if let hostView { captionSuggestions?.context(with: nil, for: hostView, relativeView: captionView.scrollView, animated: false) }
     }
 
     private func insertCaptionMention(_ peer: Peer) {

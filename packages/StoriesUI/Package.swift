@@ -35,7 +35,7 @@ let engineTests: [Target.Dependency] = ["EncryptionProvider", "NetworkPrimitives
 let content: [Target.Dependency] = portableOnly ? [.product(name: "Strings", package: "Strings"), .product(name: "FoundationUtils", package: "FoundationUtils")] + engineModules : [.product(name: "SharedCore", package: "SharedCore")]
 let screenPackages = [
     "SharedCore", "InlineStickerLayer", "TelegramTheme", "TelegramContext", "TelegramUtils", "InputDataUI", "FeatureNavigation", "HiddenChats", "AppAnalytics", "InputTextView", "MediaPlayerCore",
-    "LottiePlayer", "TelegramMediaImages", "TelegramMedia", "ChatCore", "ChatModeTypes", "ChatHistoryModel", "TelegramCallsCore",
+    "LottiePlayer", "TelegramMediaImages", "TelegramMedia", "ChatCore", "ChatInputPanel", "ChatModeTypes", "ChatHistoryModel", "TelegramCallsCore",
 ]
 let macOnlyScreenTests = [
     "StoriesMacTestSupport.swift", "StoryCaptionAccessibilityTests.swift", "StoryMorphTests.swift", "StorySharingTests.swift", "StoryViewerLoomMenusTests.swift",

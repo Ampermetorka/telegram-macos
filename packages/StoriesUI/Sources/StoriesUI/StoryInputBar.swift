@@ -312,8 +312,8 @@ final class StoryInputBar {
         composer?.resetInputView()
     }
 
-    func updateInputContext(chatSession: any StoryChatSession, animated: Bool) {
-        composer?.updateInputContext(chatSession: chatSession, animated: animated)
+    func updateInputContext(_ helper: InputContextHelper, with result: ChatPresentationInputQueryResult?, animated: Bool) {
+        composer?.updateInputContext(helper, with: result, animated: animated)
     }
 
     func like(_ like: StoryReactionAction, resetIfNeeded: Bool) {
