@@ -58,13 +58,15 @@ test "an initial TON price shows without trailing zeros" {
 
 test "the quote validates the resale limits and writes the estimate and payout" {
     expect(quoteFor("500", "stars").amount == 500)
-    expect(quoteFor("500", "stars").usd == "~$6.5")
+    expect(quoteFor("500", "stars").usd == "~$" + formatNumber(6.5))
+    expect(quoteFor("100000", "stars").usd == "~$" + formatNumber(1300))
     expect(contains(quoteFor("1500", "stars").proceeds, "1,200"))
     expect(quoteFor("100", "stars").amount == nil)
     expect(quoteFor("", "stars").proceeds == "80%")
     expect(quoteFor(".5", "ton").amount == 500000000)
     expect(quoteFor("2.5", "ton").proceeds == "2 TON")
-    expect(quoteFor("2.5", "ton").usd == "~$7.5")
+    expect(quoteFor("2.5", "ton").usd == "~$" + formatNumber(7.5))
+    expect(quoteFor("2.3", "ton").usd == "~$" + formatNumber(6.9))
     expect(quoteFor("1.15", "ton").proceeds == "0.92 TON")
     expect(quoteFor("2.3", "ton").proceeds == "1.84 TON")
     expect(quoteFor("1.149999999", "ton").proceeds == "0.91 TON")

@@ -67,20 +67,13 @@ on copyLink() { if enabled() && directLink() != "" { ui.copy(directLink(), l10n(
 on shareLink() { if enabled() && directLink() != "" { ui.share(directLink()) } }
 
 func price() = stars() == 0 ? l10n("ChannelMessages.Paid.Free") : amounts.starsLabel(stars())
-func usd(amount) {
-    let decimal = str(amount)
-    let point = indexOf(decimal, ".")
-    let fraction = substring(decimal, point + 1, point + 3)
-    let digits = endsWith(fraction, "0") ? substring(fraction, 0, 1) : fraction
-    return point < 0 ? decimal : substring(decimal, 0, point) + (digits == "0" || digits == "" ? "" : "." + digits)
-}
 func shareCents(commission) = round(stars() * (withdrawRate ?? 1300) / 1000 * (commission / 100))
 func info() {
     let commission = (commissionRate ?? 850) / 10
     let share = "\(commission)%"
     let cents = shareCents(commission)
-    return groupedCharges ? (stars() == 0 ? nil : l10n("ChannelMessages.ChannelShare", share, usd(cents / 100)))
-        : stars() > 0 ? l10n("ChannelMessages.Paid.Info", share, usd(stars() * 0.013 * (commission / 100))) : l10n("ChannelMessages.Paid.Info.Zero", share)
+    return groupedCharges ? (stars() == 0 ? nil : l10n("ChannelMessages.ChannelShare", share, amounts.dollars(cents / 100)))
+        : stars() > 0 ? l10n("ChannelMessages.Paid.Info", share, amounts.dollars(stars() * 0.013 * (commission / 100))) : l10n("ChannelMessages.Paid.Info.Zero", share)
 }
 
 on update(id, value) {
@@ -135,7 +128,7 @@ SettingsPage(ready: loaded(), sections: [
 ]) {
     slot row(r) {
         if groupedCharges { ChannelChargeSlider() }
-        else { PreciseSliderRow(value: stars() / maximumStars(), id: r.id, markers: ["0", "\(maximumStars())"], showValue: price()) }
+        else { PreciseSliderRow(value: stars() / maximumStars(), id: r.id, markers: ["0", format.number(maximumStars())], showValue: price()) }
     }
     slot section(s) {
         if s.id == "link" { DirectLink() }
