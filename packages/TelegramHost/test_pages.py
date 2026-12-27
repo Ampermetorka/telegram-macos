@@ -600,7 +600,7 @@ final class Host {
 
 
 class PageSelectionTests(unittest.TestCase):
-    def survey(self, ids, click, limit=None):
+    def survey(self, ids, click, limit=None, documents=None):
         registry = {name: {"id": name} for name in ("chat.screen", "settings.appearance")}
         visited = []
         output, errors = io.StringIO(), io.StringIO()
@@ -623,7 +623,7 @@ class PageSelectionTests(unittest.TestCase):
         if ids:
             arguments += ["--only", *ids]
         with patch.object(sys, "argv", arguments), patch.object(pages, "registry", return_value=registry), \
-                patch.object(pages, "documents", return_value={}), patch.object(pages, "Code", Code), \
+                patch.object(pages, "documents", return_value=documents or {}), patch.object(pages, "Code", Code), \
                 patch.object(pages.Program, "start", start), patch.object(output, "reconfigure", create=True), \
                 contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
             try:
@@ -651,6 +651,18 @@ class PageSelectionTests(unittest.TestCase):
                     self.assertEqual(status, 0)
                     self.assertEqual(visited, set(ids or ("chat.screen", "settings.appearance")))
                     self.assertEqual(errors, "")
+
+    def test_only_reads_sources_for_selected_pages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "chat.screen.loom"
+            source.write_text("state peerId = 0", encoding="utf-8")
+            documents = {"chat.screen": source, "settings.appearance": Path(folder) / "unavailable.loom"}
+            for click in (False, True):
+                with self.subTest(click=click):
+                    self.assertEqual(self.survey(["chat.screen"], click, documents=documents), (0, {"chat.screen"}, ""))
+                    status, visited, errors = self.survey(["removed.page"], click, documents=documents)
+                    self.assertEqual((status, visited), (2, set()))
+                    self.assertIn("unknown page: removed.page", errors)
 
     def test_only_refuses_every_unknown_request_before_launching_pages(self):
         for click in (False, True):
