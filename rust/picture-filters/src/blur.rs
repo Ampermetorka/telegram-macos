@@ -121,6 +121,46 @@ impl Gaussian {
         output
     }
 
+    pub fn apply_rows<R: FnMut(usize, &mut [Ink])>(
+        &self,
+        src_width: usize,
+        src_height: usize,
+        reader: impl Fn() -> R + Sync,
+    ) -> Option<Vec<Ink>> {
+        let edges = 2 * self.border;
+        if src_width == 0
+            || src_height == 0
+            || src_width.div_ceil(self.step) + edges != self.width
+            || src_height.div_ceil(self.step) + edges != self.height
+        {
+            return None;
+        }
+        let (right, bottom) = (src_width as isize - 1, src_height as isize - 1);
+        let mut output = vec![[0.0; 4]; self.width * self.height];
+        let rows = self.height.div_ceil(thread_count(src_width * src_height, self.height));
+        share(output.chunks_mut(rows * self.width).enumerate(), |(index, part)| {
+            let mut read = reader();
+            if self.step == 1 {
+                for (offset, line) in part.chunks_exact_mut(self.width).enumerate() {
+                    read(index * rows + offset, line);
+                }
+                return;
+            }
+            let (mut line, mut known) = (vec![[0.0; 4]; src_width], None);
+            let mut pixel = |x: isize, y: isize| {
+                let y = y.clamp(0, bottom) as usize;
+                if known != Some(y) {
+                    read(y, &mut line);
+                    known = Some(y);
+                }
+                line[x.clamp(0, right) as usize]
+            };
+            self.downsample_rows(index * rows, &mut pixel, part);
+        });
+        self.smooth_inks(&mut output);
+        Some(output)
+    }
+
     pub fn apply_slice(&self, source: &[Ink], src_width: usize, src_height: usize) -> Option<Vec<Ink>> {
         if src_width == 0 || src_height == 0 || source.len() != src_width.checked_mul(src_height)? {
             return None;
