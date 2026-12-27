@@ -45,6 +45,21 @@ final class LinkHandoverTests: XCTestCase {
         withExtendedLifetime(copy) {}
     }
 
+    func testTheOtherStartIsNamedBeforeItsLinksArrive() throws {
+        var starts: [UInt32] = []
+        LinkHandover.launched = { [unowned self] process in
+            XCTAssertEqual(arrived.count, starts.count)
+            starts.append(process)
+        }
+        defer { LinkHandover.launched = { _ in } }
+        let copy = try listen()
+        wait(for: [send(["tg://resolve?domain=a"])], timeout: 10)
+        wait(for: [send([])], timeout: 10)
+        XCTAssertEqual(starts, [UInt32(getpid()), UInt32(getpid())])
+        XCTAssertEqual(arrived.count, 2)
+        withExtendedLifetime(copy) {}
+    }
+
     func testManySendersAtOnce() throws {
         let copy = try listen(), links = (0 ..< 40).map { ["tg://\($0)"] }
         wait(for: links.map { send($0) }, timeout: 20)

@@ -9,6 +9,7 @@ private let packetSocket = Int32(SOCK_SEQPACKET.rawValue | SOCK_CLOEXEC.rawValue
 #endif
 
 public final class LinkHandover {
+    public static var launched: (_ process: UInt32) -> Void = { _ in }
     private let arrivals: DispatchSourceRead
 
     public init?(folder: String, received: @escaping ([String]) -> Void, receivedFiles: (([String]) -> Void)? = nil) {
@@ -16,11 +17,8 @@ public final class LinkHandover {
         let queue = DispatchQueue(label: "LinkHandover")
         arrivals = DispatchSource.makeReadSource(fileDescriptor: place.socket.number, queue: queue)
         arrivals.setEventHandler {
-            guard let client = place.nextClient() else {
-                usleep(100_000)
-                return
-            }
-            guard HandoverSocket.isSameUser(client) else { return }
+            guard let client = place.nextClient() else { return _ = usleep(100_000) }
+            guard let process = HandoverSocket.peer(of: client) else { return }
             let message = DispatchSource.makeReadSource(fileDescriptor: client.number, queue: queue)
             message.setEventHandler {
                 message.cancel()
@@ -28,10 +26,10 @@ public final class LinkHandover {
                 let isFiles = bytes.starts(with: Array(PlatformShareMessage.head.utf8))
                 let files = isFiles ? PlatformShareMessage.decode(Array(bytes)) : nil
                 if isFiles, files == nil || receivedFiles == nil { return }
-                let links = isFiles ? [] : bytes.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
                 DispatchQueue.main.async {
                     guard (try? client.read(upTo: 1, for: 0) == nil) == true else { return }
-                    if let files, let receivedFiles { receivedFiles(files) } else { received(links) }
+                    Self.launched(process)
+                    if let files, let receivedFiles { receivedFiles(files) } else { received(bytes.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }) }
                     _ = HandoverSocket.write([1], to: client)
                 }
             }
@@ -56,7 +54,7 @@ public final class LinkHandover {
         let end = ProcessInfo.processInfo.systemUptime + seconds
         var left: TimeInterval { max(0, end - ProcessInfo.processInfo.systemUptime) }
         while left > 0 {
-            if let place = HandoverSocket(folder: folder), place.connects(), HandoverSocket.isSameUser(place.socket), HandoverSocket.write(message, to: place.socket) {
+            if let place = HandoverSocket(folder: folder), place.connects(), HandoverSocket.peer(of: place.socket) != nil, HandoverSocket.write(message, to: place.socket) {
                 do { if try place.socket.read(upTo: 1, for: left + 14 * seconds) != nil { return true } } catch {}
             }
             usleep(20_000)
@@ -89,9 +87,9 @@ final class HandoverSocket {
         return client.number >= 0 && fcntl(client.number, F_SETFD, FD_CLOEXEC) == 0 ? client : nil
     }
 
-    static func isSameUser(_ socket: LinuxDescriptor) -> Bool {
+    static func peer(of socket: LinuxDescriptor) -> UInt32? {
         var processUserGroup = [uid_t](repeating: .max, count: 3), size = socklen_t(12)
-        return getsockopt(socket.number, SOL_SOCKET, SO_PEERCRED, &processUserGroup, &size) == 0 && processUserGroup[1] == geteuid()
+        return getsockopt(socket.number, SOL_SOCKET, SO_PEERCRED, &processUserGroup, &size) == 0 && processUserGroup[1] == geteuid() ? processUserGroup[0] : nil
     }
 
     static func write(_ bytes: [UInt8], to socket: LinuxDescriptor) -> Bool { send(socket.number, bytes, bytes.count, Int32(MSG_NOSIGNAL)) == bytes.count }

@@ -9,6 +9,7 @@ import PlatformMac
 #elseif os(Linux)
 import LinuxPortal
 import LinuxServices
+import PlatformLinux
 #elseif os(Windows)
 import PlatformWindows
 import WindowsServices
@@ -108,6 +109,7 @@ do {
     #elseif os(Linux)
     LinuxPlatform.install(searchProvider: (busName: StartSearch.busName, objectPath: StartSearch.objectPath))
     LoomHostProgram.filmEncoders = StartServices.filmEncoders()
+    LinkHandover.launched = loom_host_launched_by
     #endif
     Platform.current.application.restartArguments = restart
     if removesData {
