@@ -127,7 +127,7 @@ class SavedDefaults: UserDefaults {
 
     private func changed() {
         saveSoon()
-        NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: UserDefaults.standard)
+        NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: self)
     }
 
     private func saveSoon(after delay: TimeInterval = SavedDefaults.delay) {

@@ -14,7 +14,7 @@ final class SavedDefaultsTests: XCTestCase {
 
     private func announced(_ change: () -> Void) -> [Bool] {
         var threads: [Bool] = []
-        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: nil) { _ in threads.append(Thread.isMainThread) }
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.settings, queue: nil) { _ in threads.append(Thread.isMainThread) }
         defer { NotificationCenter.default.removeObserver(observer) }
         change()
         return threads
@@ -81,7 +81,7 @@ final class SavedDefaultsTests: XCTestCase {
         let settings = UserDefaults.settings, second = key + ".second"
         defer { settings.removeObject(forKey: second) }
         var seen: [Int] = []
-        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: nil) { [key] _ in
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.settings, queue: nil) { [key] _ in
             seen.append(UserDefaults.standard.integer(forKey: key))
             if UserDefaults.standard.object(forKey: second) == nil { settings.set(1, forKey: second) }
         }

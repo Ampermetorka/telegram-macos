@@ -11,7 +11,7 @@ public final class StartClosing {
 
     public init(_ window: PortableWindow, staysInTray: @escaping (Bool) -> Void, hide: @escaping () -> Void = { Platform.current.application.hide() }) {
         (self.window, self.staysInTray, self.hide) = (window, staysInTray, hide)
-        observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.standard, queue: .main) { [weak self] _ in self?.apply() }
+        observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: UserDefaults.settings, queue: .main) { [weak self] _ in self?.apply() }
         apply()
     }
 
