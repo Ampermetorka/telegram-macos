@@ -131,6 +131,20 @@ impl<'a> Reader<'a> {
         self.text.get(start..self.place).unwrap_or_default()
     }
 
+    fn plain(&mut self) -> &'a str {
+        let rest = self.rest();
+        let (words, last) = rest.as_chunks::<8>();
+        let special = |byte: &u8| *byte < b' ' || *byte == b'"' || *byte == b'\\';
+        let count = words
+            .iter()
+            .enumerate()
+            .find_map(|(index, word)| Some(index * 8 + first_special(u64::from_le_bytes(*word))?))
+            .unwrap_or_else(|| words.len() * 8 + last.iter().position(special).unwrap_or(last.len()));
+        let start = self.place;
+        self.place += count;
+        self.text.get(start..self.place).unwrap_or_default()
+    }
+
     fn skip_spaces(&mut self) {
         self.take_while(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'));
     }
@@ -188,12 +202,11 @@ impl<'a> Reader<'a> {
         if !self.take(b"\"") {
             return None;
         }
-        let is_plain = |byte| byte >= b' ' && byte != b'"' && byte != b'\\';
-        let mut text = Cow::Borrowed(self.take_while(is_plain));
+        let mut text = Cow::Borrowed(self.plain());
         while !self.take(b"\"") {
             let text = text.to_mut();
             text.push(self.escape()?);
-            text.push_str(self.take_while(is_plain));
+            text.push_str(self.plain());
         }
         let without_mark = text.strip_prefix(BYTE_ORDER_MARK).map(|rest| Cow::Owned(rest.to_owned()));
         Some(without_mark.unwrap_or(text))
@@ -268,6 +281,13 @@ impl<'a> Reader<'a> {
         let exponent = self.text.get(start..self.place)?;
         if exponent.len() > MAX_EXPONENT_BYTES { None } else { exponent.parse().ok() }
     }
+}
+
+fn first_special(word: u64) -> Option<usize> {
+    let each = |byte: u8| u64::from_ne_bytes([byte; 8]);
+    let below = |word: u64, limit: u8| word.wrapping_sub(each(limit)) & !word & each(0x80);
+    let found = below(word, b' ') | below(word ^ each(b'"'), 1) | below(word ^ each(b'\\'), 1);
+    (found != 0).then_some(found.trailing_zeros() as usize / 8)
 }
 
 fn integer(is_negative: bool, digits: &str) -> Option<f64> {

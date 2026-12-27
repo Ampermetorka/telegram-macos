@@ -53,6 +53,9 @@ pub(crate) fn objects<'a, const COUNT: usize>(
 }
 
 pub(crate) fn has_digest_length(text: &str) -> bool {
+    if text.is_ascii() && !text.contains('\r') {
+        return text.len() == DIGEST_CHARACTERS;
+    }
     first_characters(text, DIGEST_CHARACTERS) == text && first_characters(text, DIGEST_CHARACTERS - 1) != text
 }
 
@@ -65,5 +68,8 @@ pub(crate) fn first_characters(text: &str, count: usize) -> &str {
 }
 
 pub(crate) fn lowercase(text: &str) -> String {
+    if text.is_ascii() {
+        return text.to_ascii_lowercase();
+    }
     text.chars().flat_map(char::to_lowercase).collect()
 }

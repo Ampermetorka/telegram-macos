@@ -7,6 +7,7 @@ use crate::{
     Error, MAX_FILE, MAX_FILES, MAX_MANIFEST, MAX_SKIN, MAX_SKINS, MAX_SOURCE_FILES, MAX_STRING_KEY, MAX_STRING_VALUE,
     MAX_STRINGS, SOURCES_FORMAT, UPDATE_FORMAT,
 };
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use telegram_characters::canonical;
 
@@ -127,7 +128,11 @@ fn distinct_texts(value: Value) -> Option<BTreeMap<String, String>> {
             continue;
         }
         let text = value.text()?;
-        if names.insert(canonical(&key).into_owned()) {
+        let name = match &key {
+            Cow::Borrowed(key) => canonical(key),
+            Cow::Owned(key) => Cow::Owned(canonical(key).into_owned()),
+        };
+        if names.insert(name) {
             if texts.len() == MAX_STRINGS {
                 return None;
             }

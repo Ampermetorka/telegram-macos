@@ -100,6 +100,22 @@ fn the_signature_names_the_length_of_the_content() {
 }
 
 #[test]
+fn every_letter_ends_or_continues_a_string_at_every_place() {
+    for letter in (0..=255).map(char::from) {
+        let is_plain = letter >= ' ' && letter != '"' && letter != '\\';
+        for before in 0..18 {
+            for after in [0, 1, 7, 8, 20] {
+                let text = format!("{}{letter}{}", "x".repeat(before), "x".repeat(after));
+                let document = format!("[\"{text}\"]");
+                let read = Document::read(document.as_bytes());
+                let item = read.as_ref().and_then(|document| document.root().items()?.next()?.text());
+                assert_eq!(item.as_deref(), is_plain.then_some(&text[..]), "{letter:?} {before} {after}");
+            }
+        }
+    }
+}
+
+#[test]
 fn numbers_are_read_as_foundation_reads_them() {
     let revision = |number: &str| {
         let more = format!(",\"files\":[],\"x\":[{number}]}}");
