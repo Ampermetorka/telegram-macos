@@ -106,15 +106,12 @@ extension ChatController {
             }
 
             if let message, message.media.first is TelegramMediaTodo, let self {
-                self.chatInteraction.showChecklist(.edit(message, taskId: nil))
-                return
+                return self.chatInteraction.showChecklist(.edit(message, taskId: nil))
             }
-            
-            if let editState = self?.chatInteraction.presentation.interfaceState.editState, let window = self?.window, let _ = message,
-               editState.inputState.inputText != editState.message.text {
+
+            if message != nil, let window = self?.window, self?.chatInteraction.presentation.interfaceState.editState?.changesText == true {
                 LoomAppUI.ask(L.chat.editCancelText, ok: L.alert.discard, for: window) { answer in
-                    guard answer.ok else { return }
-                    process()
+                    if answer.ok { process() }
                 }
             } else {
                 process()

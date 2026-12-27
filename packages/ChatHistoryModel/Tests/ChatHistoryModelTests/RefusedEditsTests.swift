@@ -13,10 +13,22 @@ final class RefusedEditsTests: XCTestCase {
     private let boris = PeerId(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(21))
     private let edits = RefusedEdits()
 
-    private func message(_ id: Int32) -> Message {
+    private func message(_ id: Int32, _ attributes: [MessageAttribute] = []) -> Message {
         Message(stableId: UInt32(id), stableVersion: 0, id: MessageId(peerId: anna, namespace: Namespaces.Message.Cloud, id: id), globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1_700_000_000, flags: [], tags: [],
-                globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: nil, text: "sent", attributes: [], media: [], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:],
+                globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: nil, text: "sent", attributes: attributes, media: [], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:],
                 associatedThreadInfo: nil, associatedStories: [:])
+    }
+
+    func testNewFormattingAloneChangesTheText() {
+        let sent = message(7, [TextEntitiesMessageAttribute(entities: [.init(range: 0 ..< 2, type: .Bold), .init(range: 2 ..< 4, type: .CustomEmoji(stickerPack: nil, fileId: 5))])])
+        let shown = ChatEditState(message: sent), same = shown.inputState
+        XCTAssertFalse(shown.changesText)
+        XCTAssertFalse(shown.withUpdated(state: same.withUpdatedRange(1 ..< 3)).changesText)
+        XCTAssertFalse(shown.withUpdated(state: same.withoutAnimatedEmoji).changesText)
+        for attributes in [[], [.bold(0 ..< 4)], [.bold(0 ..< 2), .url(0 ..< 4, "https://example.org")]] as [[ChatTextInputAttribute]] {
+            XCTAssertTrue(shown.withUpdated(state: .init(inputText: "sent", selectionRange: 0 ..< 0, attributes: attributes)).changesText)
+        }
+        XCTAssertTrue(edit(7, "sent!").changesText)
     }
 
     private func edit(_ id: Int32, _ text: String, loading: EditStateLoading = .none, media: RequestEditMessageMedia = .keep) -> ChatEditState {
