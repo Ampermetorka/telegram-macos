@@ -4,6 +4,7 @@ use crate::crease;
 use crate::cursor::{ByteCursor, key};
 use crate::error::Error;
 use crate::math::{IDENTITY, Vec3};
+use crate::numbers::is_space;
 use crate::payload::{Lighting, Material};
 use crate::polygon;
 use crate::source::{ABSENT, Corner, MeshSource};
@@ -99,6 +100,35 @@ fn corner(word: Range<usize>, words: &ByteCursor, source: &MeshSource) -> Option
     let normal = index_of(words, (second + 1).min(word.end)..word.end, source.normals.len() / 3).unwrap_or(ABSENT);
     let texcoord = index_of(words, middle.start..second, source.texcoords.len() / 2).unwrap_or(ABSENT);
     Some(Corner { position, normal, texcoord })
+}
+
+fn number(words: &ByteCursor, index: &mut usize) -> u32 {
+    let start = *index;
+    let mut value = 0;
+    while *index < words.end && words.bytes[*index].is_ascii_digit() && *index - start < 9 {
+        value = value * 10 + u32::from(words.bytes[*index] - b'0');
+        *index += 1;
+    }
+    value.wrapping_sub(1)
+}
+
+fn plain_corner(words: &mut ByteCursor) -> Option<Corner> {
+    let mut index = words.offset;
+    while index < words.end && is_space(words.bytes[index]) {
+        index += 1;
+    }
+    let mut corner = Corner::new(number(words, &mut index));
+    for part in [&mut corner.texcoord, &mut corner.normal] {
+        if index < words.end && words.bytes[index] == b'/' {
+            index += 1;
+            *part = number(words, &mut index);
+        }
+    }
+    if corner.position == ABSENT || (index < words.end && !is_space(words.bytes[index])) {
+        return None;
+    }
+    words.offset = index;
+    Some(corner)
 }
 
 fn definitions(bytes: &[u8], limit: usize, into: &mut HashMap<String, Definition>) {
@@ -206,11 +236,16 @@ pub fn read(bytes: &[u8], assembly: &mut Assembly) -> Result<(), Error> {
             }
             POLYGON => {
                 face.clear();
-                while let Some(word) = words.word() {
+                loop {
+                    let mut next = plain_corner(&mut words);
+                    if next.is_none() {
+                        let Some(word) = words.word() else { break };
+                        next = corner(word, &words, &source);
+                    }
                     if face.len() >= corner_limit {
                         return Err(Error::TooComplex);
                     }
-                    face.push(corner(word, &words, &source).ok_or(Error::Malformed)?);
+                    face.push(next.ok_or(Error::Malformed)?);
                 }
                 if face.len() < 3 {
                     continue;
@@ -273,9 +308,10 @@ pub fn read(bytes: &[u8], assembly: &mut Assembly) -> Result<(), Error> {
     }
     if groups.iter().any(|group| group.corners.iter().any(|corner| corner.normal == ABSENT)) {
         let mut corners: Vec<Corner> = groups.iter().flat_map(|group| group.corners.iter().copied()).collect();
-        let generated = crease::generate(&source.positions, &mut corners);
-        source.normals_unique = source.normals.is_empty();
         let offset = u32::try_from(source.normals.len() / 3).unwrap_or(u32::MAX);
+        let in_order = corners.iter().any(|corner| corner.normal != ABSENT && corner.normal >= offset);
+        let generated = crease::generate(&source.positions, &mut corners, in_order);
+        source.normals_unique = source.normals.is_empty();
         let mut start = 0;
         for group in &mut groups {
             for corner in &mut group.corners {

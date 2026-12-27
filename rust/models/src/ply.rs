@@ -127,6 +127,17 @@ impl Body<'_> {
         }
     }
 
+    fn triangle(&mut self) -> Option<[u32; 3]> {
+        let rest = self.cursor.bytes.get(self.cursor.offset..self.cursor.end)?;
+        let (count, indices) = rest.first_chunk::<13>()?.split_first()?;
+        if *count != 3 {
+            return None;
+        }
+        self.cursor.offset += 13;
+        let words = indices.as_chunks::<4>().0;
+        Some([words[0], words[1], words[2]].map(u32::from_le_bytes))
+    }
+
     fn skip(&mut self, property: &Property) -> Result<(), Error> {
         if let Some(count_kind) = property.count_kind {
             for _ in 0..self.list_count(count_kind)? {
@@ -284,7 +295,7 @@ pub fn read(bytes: &[u8], assembly: &mut Assembly) -> Result<(), Error> {
         }
     }
     if source.normals.is_empty() {
-        source.normals = crease::generate(&source.positions, &mut corners);
+        source.normals = crease::generate(&source.positions, &mut corners, false);
         source.normals_unique = true;
     }
     let material = assembly.default_material()?;
@@ -347,10 +358,26 @@ fn faces(
     mut emit: impl FnMut(&[i64], &mut Vec<Corner>),
 ) -> Result<(), Error> {
     let mut indices: Vec<i64> = Vec::new();
+    let is_wanted = |property: &Property| property.name == b"vertex_indices" || property.name == b"vertex_index";
+    let highest = match element.properties[..] {
+        [Property { kind: Scalar::Int32, count_kind: Some(Scalar::Uint8), .. }] => i32::MAX as u32,
+        [Property { kind: Scalar::Uint32, count_kind: Some(Scalar::Uint8), .. }] => u32::MAX,
+        _ => 0,
+    };
+    let is_plain = element.name == b"face"
+        && body.encoding == Encoding::LittleEndian
+        && highest > 0
+        && element.properties.iter().all(is_wanted);
     for _ in 0..element.count {
+        if is_plain && let Some(triangle) = body.triangle() {
+            corners.extend(triangle.map(|index| corner(if index > highest { -1 } else { i64::from(index) })));
+            if corners.len() > limit {
+                return Err(Error::TooComplex);
+            }
+            continue;
+        }
         for property in &element.properties {
-            let wanted = property.name == b"vertex_indices" || property.name == b"vertex_index";
-            let Some(count_kind) = property.count_kind.filter(|_| wanted) else {
+            let Some(count_kind) = property.count_kind.filter(|_| is_wanted(property)) else {
                 body.skip(property)?;
                 continue;
             };

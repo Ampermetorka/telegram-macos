@@ -23,6 +23,13 @@ pub const fn key(word: &[u8]) -> u64 {
     key
 }
 
+fn marks(word: u64) -> u64 {
+    b"\n\r#".iter().fold(0, |marks, byte| {
+        let rest = word ^ u64::from_le_bytes([*byte; 8]);
+        marks | rest.wrapping_sub(0x0101_0101_0101_0101) & !rest & 0x8080_8080_8080_8080
+    })
+}
+
 impl<'a> ByteCursor<'a> {
     pub fn new(bytes: &'a [u8], offset: usize) -> ByteCursor<'a> {
         ByteCursor { bytes, end: bytes.len(), offset }
@@ -48,6 +55,13 @@ impl<'a> ByteCursor<'a> {
         }
         let start = self.offset;
         let mut index = start;
+        while let Some(word) = self.bytes[index..self.end].first_chunk() {
+            let mark = marks(u64::from_le_bytes(*word));
+            index += mark.trailing_zeros() as usize / 8;
+            if mark != 0 {
+                break;
+            }
+        }
         while index < self.end {
             let byte = self.bytes[index];
             if byte <= 35 {
