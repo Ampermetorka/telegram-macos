@@ -127,6 +127,9 @@ fn line_breaks(units: &mut Vec<u16>, marks: &mut Vec<Mark>, range: &Range<isize>
 }
 
 pub fn format(text: &str, marks: &[Mark], mut selection: Range<isize>, command: Command) -> Formatted {
+    if marks.is_empty() && matches!(command, Command::Clear(_)) {
+        return Formatted { text: text.to_owned(), marks: Vec::new(), selection };
+    }
     let mut units = Vec::new();
     let len = match command {
         Command::Toggle(Kind::Quote) => {
