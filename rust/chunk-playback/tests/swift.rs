@@ -111,3 +111,16 @@ fn a_part_expires_exactly_half_a_second_after_its_end() {
     assert!(playback_parts(&parts, 1.5, false, None).parts.is_empty());
     assert_eq!(playable_buffer(&parts, 1.5).end, None);
 }
+
+#[test]
+fn order_checks_nan_after_a_decrease_and_preserves_ties() {
+    use telegram_chunk_playback::{Part, order};
+    let indices = |times: &[f64]| {
+        let parts: Vec<_> = times.iter().map(|&start| Part { start, clipped_start: None, end: 9.0 }).collect();
+        order(&parts)
+    };
+    assert_eq!(indices(&[2.0, 1.0, f64::NAN]), None);
+    assert_eq!(indices(&[f64::NAN]), None);
+    assert_eq!(indices(&[2.0, -0.0, 0.0, f64::NEG_INFINITY]), Some(vec![3, 1, 2, 0]));
+    assert_eq!(indices(&[]), Some(vec![]));
+}

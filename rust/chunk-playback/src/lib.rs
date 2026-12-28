@@ -43,11 +43,17 @@ fn smaller(x: f64, y: f64) -> f64 {
 
 /// The order of the parts by their start, or `None` when a start is not a number.
 pub fn order(parts: &[Part]) -> Option<Vec<usize>> {
-    if parts.iter().any(|part| part.start.is_nan()) {
-        return None;
+    let mut previous = f64::NEG_INFINITY;
+    let mut ordered = true;
+    for part in parts {
+        if part.start.is_nan() {
+            return None;
+        }
+        ordered &= previous <= part.start;
+        previous = part.start;
     }
     let mut order: Vec<usize> = (0..parts.len()).collect();
-    if parts.windows(2).any(|pair| pair[1].start < pair[0].start) {
+    if !ordered {
         order.sort_by(|&a, &b| parts[a].start.partial_cmp(&parts[b].start).unwrap_or(std::cmp::Ordering::Equal));
     }
     Some(order)
