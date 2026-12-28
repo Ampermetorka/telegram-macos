@@ -59,3 +59,14 @@ fn a_very_large_rewrite_is_replaced_as_a_whole_and_the_output_is_cut() {
 fn a_path_that_no_package_admits_is_refused() {
     assert_eq!(unified(&[("caf\u{e9}", b"a")], &[]), None);
 }
+
+#[test]
+fn disjoint_changes_remove_first_and_canonical_matches_still_split_them() {
+    use telegram_source_diff::{Kind::*, edits};
+    assert_eq!(
+        edits(&["a", "x", "x", "b"], &["a", "y", "z", "b"]),
+        [(Same, "a"), (Removed, "x"), (Removed, "x"), (Added, "y"), (Added, "z"), (Same, "b")]
+    );
+    let changes = edits(&["x", "é", "x"], &["y", "e\u{301}", "z"]);
+    assert_eq!(changes[2], (Same, "é"));
+}
