@@ -6,6 +6,16 @@ fn bytes(hex: &str) -> Vec<u8> {
 }
 
 #[test]
+fn directory_separator_is_kept_for_plain_and_unicode_paths() {
+    use telegram_clipboard_links::links;
+    let input = "file:///tmp/photos/\r\nfile:///tmp/one\nfile:///tmp/é/\r\n";
+    assert_eq!(
+        links(input.as_bytes(), "text/uri-list").files,
+        ["file:///tmp/photos/", "file:///tmp/one", "file:///tmp/%C3%A9/"]
+    );
+}
+
+#[test]
 fn answers_of_swift() {
     let recorded = include_str!("recorded.txt");
     assert!(recorded.lines().count() > 90);
@@ -45,14 +55,4 @@ fn browser_titles_stay_out_of_the_list_but_must_be_valid_utf16() {
     let mut bytes: Vec<_> = "https://a.org/1\n".encode_utf16().flat_map(u16::to_le_bytes).collect();
     bytes.extend_from_slice(&0xd800u16.to_le_bytes());
     assert!(read(&bytes).is_empty());
-}
-
-#[test]
-fn directory_separator_is_kept_for_plain_and_unicode_paths() {
-    use telegram_clipboard_links::links;
-    let input = "file:///tmp/photos/\r\nfile:///tmp/one\nfile:///tmp/é/\r\n";
-    assert_eq!(
-        links(input.as_bytes(), "text/uri-list").files,
-        ["file:///tmp/photos/", "file:///tmp/one", "file:///tmp/%C3%A9/"]
-    );
 }
