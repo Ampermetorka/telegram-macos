@@ -29,3 +29,12 @@ fn long_names_and_texts() {
         Some(2_000_000)
     );
 }
+
+#[test]
+fn x11_string_keeps_interior_zeros_and_latin1_bytes() {
+    use telegram_clipboard_format::text;
+    for data in [&b""[..], b"\0\0", b"foo\0bar\0", b"na\xefve\0\0", b"\xff"] {
+        let expected: String = data.iter().copied().map(char::from).collect();
+        assert_eq!(text(data, "STRING").as_deref(), Some(expected.trim_end_matches('\0')));
+    }
+}
