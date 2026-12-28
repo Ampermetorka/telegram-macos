@@ -35,3 +35,17 @@ fn cuts_samples_and_kept_words_match_swift() {
 fn line_ranges_times_and_text_match_swift() {
     compare("lines", include_str!("answers/lines.txt"), 2048);
 }
+
+#[test]
+fn word_endings_keep_caption_breaks() {
+    use video_captions::{CaptionWord, line_phrases};
+    let lines = |end: &str| {
+        let words: Vec<_> = [end, "two.", "three", "four", "five!"].into_iter().enumerate()
+            .map(|(i, text)| CaptionWord { text, start: i as f64, end: i as f64 + 0.9 }).collect();
+        line_phrases(&words, &[12.0; 5], 2.0, 40.0)
+    };
+    for word in ["a", "Item9", "словоX", "hello.1"] {
+        assert_eq!(lines(word), lines("слово"));
+    }
+    assert_eq!(lines("one."), lines("one!"));
+}
