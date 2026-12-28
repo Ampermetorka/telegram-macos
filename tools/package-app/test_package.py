@@ -1537,6 +1537,17 @@ class LinuxPackageTests(unittest.TestCase):
                     self.assertEqual((own.exists(), other.exists()), (bool(owner), True))
                     own.unlink(missing_ok=True)
 
+    @unittest.skipUnless(sys.platform == "linux", "a script for Linux")
+    def test_uninstall_recognizes_the_owner_of_an_autostart_entry_with_crlf(self):
+        for owner in (None, "/opt/Telegram"):
+            with self.subTest(owner=owner):
+                self.installed()
+                own = self.put(f"config/autostart/{package.AUTOSTART_ENTRY}.desktop", "")
+                own.write_bytes(f"[Desktop Entry]\r\nTryExec={owner or self.output}/Telegram\r\nExec=\"{owner or self.output}/Telegram\" --hidden\r\n".encode())
+                self.assertEqual(self.script("uninstall").returncode, 0)
+                self.assertEqual(own.exists(), bool(owner))
+                own.unlink(missing_ok=True)
+
     def test_the_start_entry_the_app_writes_is_the_one_uninstall_removes(self):
         source = (REPOSITORY / "packages/PlatformServices/Sources/PlatformLinux/DesktopAutostart.swift").read_text("utf-8")
         self.assertEqual(re.search(r'static let name = "([^"]+)"', source).group(1), package.AUTOSTART_ENTRY)
