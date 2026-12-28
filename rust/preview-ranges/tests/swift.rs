@@ -56,3 +56,13 @@ fn removals_keep_original_units_and_protect_surrogate_pairs() {
     assert!(PreviewEdits::remove(&[1..2], &mut emoji).is_none());
     assert_eq!(emoji, "a😀b");
 }
+
+#[test]
+fn a_covering_edit_keeps_its_original_index() {
+    use telegram_preview_ranges::PreviewEdits;
+    let mut text: Vec<_> = "abcde".encode_utf16().collect();
+    let edits = PreviewEdits::new(&[(9..12, "x"), (-5..4, "Y"), (0..2, "Z")], &mut text).unwrap();
+    assert_eq!(edits.indices(), &[1]);
+    assert_eq!(edits.ranges(), &[0..4]);
+    assert_eq!(String::from_utf16(&text).unwrap(), "Ye");
+}
