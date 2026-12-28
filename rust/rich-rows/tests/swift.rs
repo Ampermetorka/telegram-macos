@@ -34,3 +34,18 @@ fn validate_even_empty_cells() {
     cell.columns.start = 1;
     assert_eq!(column_widths(&[cell], 1, 0, 0, 0), None);
 }
+
+#[test]
+fn preferred_widths_are_met_before_spreading_spare_space() {
+    use telegram_rich_rows::{TableCell, column_widths};
+    let mut cells = vec![
+        TableCell { row: 0, columns: 0..1, minimum: 1, preferred: 3 },
+        TableCell { row: 0, columns: 1..2, minimum: 1, preferred: 7 },
+    ];
+    let widths = |cells: &[TableCell], available| column_widths(cells, 2, 0, available, 0).unwrap();
+    assert_eq!(widths(&cells, 10), [3, 7]);
+    assert_eq!(widths(&cells, 9), [3, 6]);
+    assert_eq!(widths(&cells, 13), [5, 8]);
+    cells.push(TableCell { row: 1, columns: 0..2, minimum: 1, preferred: 13 });
+    assert_eq!(widths(&cells, 12), [4, 8]);
+}

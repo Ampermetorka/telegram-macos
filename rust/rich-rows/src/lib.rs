@@ -95,18 +95,26 @@ pub fn column_widths(
         let column = cell.columns.start;
         deficits[column] = max(deficits[column], cell.preferred - widths[column]);
     }
-    while extra > 0 {
-        let active = deficits.iter().filter(|&&d| d > 0).count();
-        if active == 0 {
-            break;
+    let needed = deficits.iter().sum::<i64>();
+    if extra >= needed {
+        for (width, deficit) in widths.iter_mut().zip(&deficits) {
+            *width += deficit;
         }
-        let step = (extra / active as i64).max(1);
-        for (width, deficit) in widths.iter_mut().zip(&mut deficits) {
-            if *deficit > 0 && extra > 0 {
-                let delta = (*deficit).min(step).min(extra);
-                *width += delta;
-                *deficit -= delta;
-                extra -= delta;
+        extra -= needed;
+    } else {
+        while extra > 0 {
+            let active = deficits.iter().filter(|&&d| d > 0).count();
+            if active == 0 {
+                break;
+            }
+            let step = (extra / active as i64).max(1);
+            for (width, deficit) in widths.iter_mut().zip(&mut deficits) {
+                if *deficit > 0 && extra > 0 {
+                    let delta = (*deficit).min(step).min(extra);
+                    *width += delta;
+                    *deficit -= delta;
+                    extra -= delta;
+                }
             }
         }
     }
