@@ -135,10 +135,17 @@ pub fn format(format: &str, arguments: &[&str]) -> Formatted {
         let size = format.len() - first.range.len() + arguments.last().map_or(0, |v| v.len());
         (std::slice::from_ref(&first), size)
     };
+    let ordered = arguments.len() >= slots.len() && slots.is_sorted_by_key(|slot| slot.position);
+    let capacity = if ordered && slots.len() > 1 {
+        let values = &arguments[arguments.len() - slots.len()..];
+        let literal = format.len() - slots.iter().map(|slot| slot.range.len()).sum::<usize>();
+        literal + values.iter().map(|value| value.len()).sum::<usize>()
+    } else {
+        capacity
+    };
     let mut text = String::with_capacity(capacity);
     let mut inserted = Vec::with_capacity(slots.len());
     let (mut cursor, mut length) = (0, 0);
-    let ordered = arguments.len() >= slots.len() && slots.is_sorted_by_key(|slot| slot.position);
     let choices = (!ordered).then(|| chosen(slots, arguments.len()));
     for (index, slot) in slots.iter().enumerate() {
         let argument = match &choices {
