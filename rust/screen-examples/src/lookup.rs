@@ -216,6 +216,10 @@ impl<'a> Index<'a> {
             .flat_map(|entry| &entry.examples)
             .filter(|(_, example)| seen.insert(example.screen))
             .collect();
+        if limit < unique.len() {
+            unique.select_nth_unstable_by_key(limit, |(length, example)| (*length, example.screen));
+            unique.truncate(limit);
+        }
         unique.sort_by(|(a, left), (b, right)| a.cmp(b).then(left.screen.cmp(right.screen)));
         let examples: Vec<Example> = unique
             .into_iter()
@@ -564,6 +568,10 @@ impl OwnedIndex {
             .flat_map(|entry| &entry.examples)
             .filter(|(_, example)| seen.insert(Arc::clone(&example.screen)))
             .collect();
+        if limit < unique.len() {
+            unique.select_nth_unstable_by_key(limit, |(length, example)| (*length, example.screen.as_ref()));
+            unique.truncate(limit);
+        }
         unique.sort_by(|(a, left), (b, right)| a.cmp(b).then(left.screen.cmp(&right.screen)));
         let examples: Vec<OwnedExample> = unique
             .into_iter()
