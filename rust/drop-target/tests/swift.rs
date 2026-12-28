@@ -42,3 +42,27 @@ fn refuses_what_is_not_a_place() {
     assert_eq!(landing(&[], Rect { width: 3.0, ..bounds }, (0.0, 0.0), false, None), None);
     assert_eq!(landing(&[], Rect { height: -10.0, ..bounds }, (0.0, 0.0), true, None), None);
 }
+
+#[test]
+fn ordered_highlights_match_a_full_search_in_reversed_storage() {
+    let bounds = Rect { x: 0.0, y: 0.0, width: 900.0, height: 900.0 };
+    for horizontal in [false, true] {
+        let mut rows: Vec<_> = (0..16)
+            .map(|index| {
+                let at = 9.0 + index as f64 * 51.0;
+                let (x, y) = if horizontal { (at, 40.0) } else { (40.0, at) };
+                let frame = Rect { x, y, width: 40.0, height: 40.0 };
+                Row { frame, parts: vec![Rect { x: x + 3.0, y: y + 3.0, width: 34.0, height: 34.0 }] }
+            })
+            .collect();
+        for i in 0..rows.len() {
+            let frame = rows[i].frame;
+            let point = (frame.x + 19.0, frame.y + 21.0);
+            let normal = landing(&rows, bounds, point, horizontal, Some(i)).unwrap();
+            rows.reverse();
+            let reversed = landing(&rows, bounds, point, horizontal, Some(rows.len() - 1 - i)).unwrap();
+            assert!(normal.backdrops.iter().eq(reversed.backdrops.iter().rev()));
+            rows.reverse();
+        }
+    }
+}
