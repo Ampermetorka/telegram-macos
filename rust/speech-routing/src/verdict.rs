@@ -8,9 +8,13 @@ pub struct Verdict<'a> {
     pub speech_seconds: f64,
 }
 
+fn probability_order(a: &(&str, f32), b: &(&str, f32)) -> std::cmp::Ordering {
+    b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(b.0))
+}
+
 pub(crate) fn by_probability<'a>(list: impl Iterator<Item = (&'a str, f32)>) -> Vec<(&'a str, f32)> {
     let mut sorted: Vec<_> = list.collect();
-    sorted.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.0.cmp(b.0)));
+    sorted.sort_by(probability_order);
     sorted
 }
 
@@ -24,7 +28,7 @@ impl<'a> Verdict<'a> {
         if !self.is_answerable() {
             return None;
         }
-        let (name, value) = *by_probability(self.probabilities.iter().copied()).first()?;
+        let (name, value) = self.probabilities.iter().copied().min_by(probability_order)?;
         if name == "other" || name == "nospeech" {
             return None;
         }
