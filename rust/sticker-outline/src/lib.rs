@@ -18,13 +18,25 @@ pub fn trace(rgba: &[u8], side: usize) -> Option<Vec<Point>> {
         return None;
     }
     let pixels = rgba.as_chunks::<4>().0;
-    let peak = pixels.iter().map(|pixel| pixel[3]).max().filter(|&peak| peak > 0)?;
+    let mut peak = 0;
+    let (mut first, mut end) = (side, 0);
+    for (y, row) in pixels.chunks_exact(side).enumerate() {
+        let alpha = row.iter().map(|pixel| pixel[3]).max()?;
+        if alpha != 0 {
+            first = first.min(y);
+            end = y + 1;
+            peak = peak.max(alpha);
+        }
+    }
+    if peak == 0 {
+        return None;
+    }
     let pitch = side + 1;
     let mut edges = vec![0u8; pitch * pitch];
     let mut above = &mut [false; MAX_SIDE + 2];
     let mut below = &mut [false; MAX_SIDE + 2];
-    for (y, row) in edges.chunks_exact_mut(pitch).enumerate() {
-        if y < side {
+    for (y, row) in edges.chunks_exact_mut(pitch).enumerate().take(end + 1).skip(first) {
+        if y < end {
             for (filled, pixel) in below[1..pitch].iter_mut().zip(&pixels[y * side..][..side]) {
                 *filled = pixel[3] > peak / 2;
             }

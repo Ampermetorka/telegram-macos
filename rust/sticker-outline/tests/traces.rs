@@ -60,3 +60,18 @@ fn the_only_pixel_can_start_on_either_side_of_a_block_or_in_the_tail() {
         assert_eq!(trace(&rgba, 16), points(&[(right, top), (right, bottom), (left, bottom), (left, top)]));
     }
 }
+
+#[test]
+fn blank_bands_keep_the_outline_in_canvas_coordinates() {
+    for top in [0, 2, 6] {
+        let mut bytes = vec![0u8; 8 * 8 * 4];
+        for y in top..top + 2 {
+            for x in 0..8 {
+                bytes[(8 * y + x) * 4 + 3] = 9;
+            }
+        }
+        let a = top as f64 / 8.0;
+        let b = a + 0.25;
+        assert_eq!(trace(&bytes, 8), points(&[(1.0, a), (1.0, b), (0.0, b), (0.0, a)]));
+    }
+}
