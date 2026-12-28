@@ -56,3 +56,16 @@ fn removals_keep_original_units_and_protect_surrogate_pairs() {
     assert!(PreviewEdits::remove(&[1..2], &mut emoji).is_none());
     assert_eq!(emoji, "a😀b");
 }
+
+#[test]
+fn offsets_before_between_and_after_edits() {
+    use telegram_preview_ranges::PreviewEdits;
+    let mut text = vec![97; 9];
+    let edits = PreviewEdits::new(&[(6..7, "xyz"), (2..4, "")], &mut text).unwrap();
+    let expected = [0, 1, 2, 2, 2, 3, 4, 7, 8, 9];
+    for (i, &a) in expected.iter().enumerate() {
+        for (j, &b) in expected.iter().enumerate() {
+            assert_eq!(edits.remap(i as i64..j as i64), (a < b).then_some(a..b));
+        }
+    }
+}
