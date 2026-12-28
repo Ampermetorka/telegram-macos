@@ -86,3 +86,20 @@ fn every_recorded_answer_of_swift() {
     }
     assert!(count > 100);
 }
+
+#[test]
+fn overlapping_ranges_match_separate_lookups_in_both_orders() {
+    use telegram_shared_links::{Span, byte_ranges};
+    let text = "👋абв😀гдеж漢字";
+    let mut ranges = [(2, 9), (3, 5), (4, 6), (6, 8), (2, 7), (1, 5), (-1, 7), (8, 99), (9, 12)];
+    for _ in 0..2 {
+        let mut spans = [Span::None; 9];
+        assert!(byte_ranges(text, &ranges, &mut spans));
+        for (pair, span) in ranges.iter().zip(spans) {
+            let mut single = [Span::None];
+            assert!(byte_ranges(text, std::slice::from_ref(pair), &mut single));
+            assert_eq!(span, single[0]);
+        }
+        ranges.reverse();
+    }
+}

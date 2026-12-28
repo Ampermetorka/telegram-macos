@@ -99,6 +99,7 @@ pub fn byte_ranges(text: &str, ranges: &[(i64, i64)], out: &mut [Span]) -> bool 
     let reversed = matches!(ranges, [first, .., last] if first.0 > last.0);
     let mut pos = 0usize;
     let mut byte_pos = 0usize;
+    let mut previous_start = (0, 0);
     let mut total_utf16: Option<usize> = None;
     for k in 0..ranges.len() {
         let idx = if reversed { ranges.len() - 1 - k } else { k };
@@ -112,8 +113,7 @@ pub fn byte_ranges(text: &str, ranges: &[(i64, i64)], out: &mut [Span]) -> bool 
             continue;
         }
         if start < pos {
-            pos = 0;
-            byte_pos = 0;
+            (pos, byte_pos) = if previous_start.0 <= start { previous_start } else { (0, 0) };
         }
         let span = match step_utf16(&text[byte_pos..], start - pos) {
             Step::OutOfBounds => Span::None,
@@ -125,6 +125,7 @@ pub fn byte_ranges(text: &str, ranges: &[(i64, i64)], out: &mut [Span]) -> bool 
                 let abs_start = byte_pos + rel_start;
                 pos = start;
                 byte_pos = abs_start;
+                previous_start = (start, abs_start);
                 match step_utf16(&text[abs_start..], end - start) {
                     Step::OutOfBounds => Span::None,
                     Step::MidSurrogate => {
