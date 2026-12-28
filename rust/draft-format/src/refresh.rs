@@ -118,6 +118,12 @@ fn adjust_mentions(text: &[u16], mentions: &[Span], peers: &[i64]) -> Vec<Span> 
             prev.range.end = next.range.end;
             true
         });
+        if result.len() <= 2 {
+            if result.len() == 2 && result[0].identity == result[1].identity {
+                result.pop();
+            }
+            return result;
+        }
         let mut seen = vec![false; peers.len()];
         result.retain(|s| !std::mem::replace(&mut seen[s.identity], true));
     }
