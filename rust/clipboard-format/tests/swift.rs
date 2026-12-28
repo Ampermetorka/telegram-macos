@@ -29,3 +29,13 @@ fn long_names_and_texts() {
         Some(2_000_000)
     );
 }
+
+#[test]
+fn ascii_mime_offers_preserve_whitespace_and_quote_rules() {
+    use telegram_clipboard_format::{STRING, offered, pasteboard_type};
+    for gap in [" ", "\t", "\r\n", "\x0b", "\x0c", "\u{a0}"] {
+        let format = format!("TeXt/PlAiN;{gap}CHARSET=\"Utf8\"");
+        assert_eq!(pasteboard_type(&format).as_deref(), Some(STRING));
+        assert_eq!(offered(&[&format], STRING), [format.as_str()]);
+    }
+}
