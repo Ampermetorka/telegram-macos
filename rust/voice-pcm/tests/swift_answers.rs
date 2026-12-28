@@ -63,3 +63,19 @@ fn aligned_samples_keep_the_same_delay_at_every_packet_boundary() {
         }
     }
 }
+
+#[test]
+fn keeping_the_full_waveform_still_resets_the_partial_peak() {
+    use telegram_voice_pcm::WaveformMeter;
+    let mut meter = WaveformMeter {
+        samples: vec![4, 3, 2, 1], peak: 12, peak_count: 7, mic_level_peak: 20, mic_level_peak_count: 8,
+    };
+    meter.trim(-0.2, 1.2);
+    assert_eq!(meter.samples, [4, 3, 2, 1]);
+    assert_eq!((meter.peak, meter.peak_count), (0, 0));
+    assert_eq!((meter.mic_level_peak, meter.mic_level_peak_count), (20, 8));
+    meter.trim(0.25, 0.75);
+    assert_eq!(meter.samples, [3, 2]);
+    meter.trim(1.0, 0.0);
+    assert!(meter.samples.is_empty());
+}
