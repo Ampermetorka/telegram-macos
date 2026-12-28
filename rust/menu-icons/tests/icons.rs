@@ -114,3 +114,17 @@ fn a_single_nonzero_color_channel_still_tints_the_mask() {
         assert_eq!(&*layout.bytes(&mask, &[255]).unwrap(), &color);
     }
 }
+
+#[test]
+fn black_masks_still_need_an_opaque_sample_and_exact_colour_bytes() {
+    let layout = Layout::new(2, 1, 9).unwrap();
+    let mut data = [0, 0, 0, 255, 0, 0, 0, 12, 87];
+    let (plane, pixels) = layout.capture(&data).unwrap();
+    assert_eq!(plane, [255, 12]);
+    assert_eq!(pixels, Pixels::Mask([0, 0, 0, 255]));
+    data[6] = 1;
+    assert!(matches!(layout.capture(&data).unwrap().1, Pixels::Bytes(_)));
+    data[6] = 0;
+    data[3] = 254;
+    assert!(matches!(layout.capture(&data).unwrap().1, Pixels::Bytes(_)));
+}

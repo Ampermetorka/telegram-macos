@@ -57,11 +57,13 @@ impl Layout {
             plane.extend(row.iter().map(|p| p[3]));
         }
         if let Some(&color) = rows.clone().flatten().find(|p| p[3] == 255) {
-            let palette = ramp(color);
-            if rows
-                .clone()
-                .all(|row| row.iter().all(|&p| p == palette[usize::from(p[3])]))
-            {
+            let matches = if color[..3] == [0; 3] {
+                rows.clone().all(|row| row.iter().all(|p| p[..3] == [0; 3]))
+            } else {
+                let palette = ramp(color);
+                rows.clone().all(|row| row.iter().all(|&p| p == palette[usize::from(p[3])]))
+            };
+            if matches {
                 return Some((plane, Pixels::Mask(color)));
             }
         }
