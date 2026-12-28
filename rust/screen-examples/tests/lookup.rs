@@ -107,3 +107,25 @@ fn an_unknown_name_gets_suggestions_and_other_text_is_refused() {
     );
     assert!(index.search(".navigate\0(", 1, 1).is_none());
 }
+
+#[test]
+fn dotted_queries_stop_at_the_end_of_the_namespace() {
+    let uses = ["a.bz", "a.b.title", "a.b.icon", "a.bc.text", "a.bad"]
+        .map(|key| KeyUses { key, shown: &[], more: &[0] });
+    let index = Index::new(&[File { screens: &["one"], line_lengths: &[], uses: &uses }]).unwrap();
+    assert_eq!(index.keys_for("a.b").unwrap().0, ["a.b.icon", "a.b.title"]);
+    assert_eq!(index.keys_for("a.b.icon").unwrap().0, ["a.b.icon"]);
+}
+
+#[test]
+fn the_owned_index_stops_at_the_same_namespace_boundary() {
+    use telegram_screen_examples::{OwnedFile, OwnedIndex, OwnedKeyUses};
+    let uses = ["a.bz", "a.b.title", "a.b.icon", "a.bc.text", "a.bad"]
+        .into_iter()
+        .map(|key| OwnedKeyUses { key: key.into(), shown: vec![], more: vec![0] })
+        .collect();
+    let index = OwnedIndex::new(vec![OwnedFile { screens: vec!["one".into()], line_lengths: vec![], uses }]);
+    let found = index.keys_for("a.b").0;
+    assert_eq!(found.iter().map(|key| &**key).collect::<Vec<_>>(), ["a.b.icon", "a.b.title"]);
+    assert_eq!(index.keys_for("a.b.icon").0, ["a.b.icon".into()]);
+}
