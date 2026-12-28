@@ -148,9 +148,9 @@ impl<'a> Index<'a> {
                     let prefix = format!("{symbol}.");
                     keys = self
                         .keys
-                        .keys()
-                        .filter(|key| key.starts_with(&prefix))
-                        .copied()
+                        .range::<str, _>((std::ops::Bound::Included(prefix.as_str()), std::ops::Bound::Unbounded))
+                        .map(|(&key, _)| key)
+                        .take_while(|key| key.starts_with(&prefix))
                         .collect();
                 }
             } else if !starts_uppercase(&symbol) {

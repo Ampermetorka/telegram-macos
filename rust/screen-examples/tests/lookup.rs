@@ -107,3 +107,12 @@ fn an_unknown_name_gets_suggestions_and_other_text_is_refused() {
     );
     assert!(index.search(".navigate\0(", 1, 1).is_none());
 }
+
+#[test]
+fn dotted_queries_stop_at_the_end_of_the_namespace() {
+    let uses = ["a.bz", "a.b.title", "a.b.icon", "a.bc.text", "a.bad"]
+        .map(|key| KeyUses { key, shown: &[], more: &[0] });
+    let index = Index::new(&[File { screens: &["one"], line_lengths: &[], uses: &uses }]).unwrap();
+    assert_eq!(index.keys_for("a.b").unwrap().0, ["a.b.icon", "a.b.title"]);
+    assert_eq!(index.keys_for("a.b.icon").unwrap().0, ["a.b.icon"]);
+}
