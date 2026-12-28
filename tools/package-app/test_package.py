@@ -169,6 +169,25 @@ class LinuxLibraryTests(unittest.TestCase):
                                      cwd=Path(package.__file__).parent, env=environment, capture_output=True, text=True)
             self.assertEqual(checked.returncode, 0, checked.stderr)
 
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("cc") and shutil.which("ldd"), "needs Linux and a C compiler")
+    def test_collect_only_ships_the_programs_own_dependencies(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            output = root / "app"
+            output.mkdir()
+            for name in ("application", "buildtool"):
+                subprocess.run(["cc", "-shared", "-fPIC", "-x", "c", "-", "-o", root / f"lib{name}.so"],
+                               input=f"int {name}(void) {{ return 0; }}", text=True, check=True)
+            subprocess.run(["cc", "-shared", "-fPIC", "-x", "c", "-", "-L", root, "-lbuildtool", "-o", root / "libhook.so"],
+                           input="int buildtool(void); int hook(void) { return buildtool(); }", text=True, check=True)
+            subprocess.run(["cc", "-x", "c", "-", "-L", root, "-lapplication", "-o", output / "App"],
+                           input="int application(void); int main(void) { return application(); }", text=True, check=True)
+            with patch.dict(os.environ, {"LD_LIBRARY_PATH": str(root), "LD_PRELOAD": "libhook.so"}):
+                shipped = package.collect_libraries(output, ["App"], [])
+                self.assertEqual(os.environ["LD_PRELOAD"], "libhook.so")
+            self.assertEqual(sorted(shipped), ["libapplication.so"])
+            self.assertEqual(sorted(path.name for path in (output / "lib").glob("*.so")), ["libapplication.so"])
+
     def test_launcher_uses_only_the_main_programs_multiarch_directories(self):
         for interpreter, folders in (
             ("/lib64/ld-linux-x86-64.so.2", ["/lib/x86_64-linux-gnu", "/usr/lib/x86_64-linux-gnu"]),
