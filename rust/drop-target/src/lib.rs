@@ -299,6 +299,20 @@ pub fn landing(
         .zip(scales.iter().zip(&offsets))
         .map(|(row, (&scale, &offset))| shown_frame(&row.parts, scale, offset, horizontal))
         .collect();
-    let backdrops = (0..rows.len()).map(|index| backdrop(&shown, index, viewport, horizontal)).collect();
+    let ordered = shown.windows(2).all(|pair| match (pair[0], pair[1]) {
+        (Some(a), Some(b)) => !a.is_empty() && !b.is_empty() && a.end(horizontal) <= b.start(horizontal),
+        _ => false,
+    });
+    let backdrops = (0..rows.len())
+        .map(|index| {
+            if ordered {
+                let first = index.saturating_sub(1);
+                let end = (index + 2).min(shown.len());
+                backdrop(&shown[first..end], index - first, viewport, horizontal)
+            } else {
+                backdrop(&shown, index, viewport, horizontal)
+            }
+        })
+        .collect();
     Some(Landing { scales, offsets, backdrops })
 }
