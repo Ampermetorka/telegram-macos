@@ -16,6 +16,10 @@ pub fn joined_ids<'a>(
     waiting: impl IntoIterator<Item = &'a str>,
     incoming: impl IntoIterator<Item = &'a str>,
 ) -> Vec<&'a str> {
-    let mut seen = HashSet::new();
-    waiting.into_iter().chain(incoming).filter(|id| seen.insert(canonical(id))).take(MAX_IDS).collect()
+    let ids = waiting.into_iter().chain(incoming);
+    let capacity = ids.size_hint().0.min(MAX_IDS);
+    let mut seen = HashSet::with_capacity(capacity);
+    let mut joined = Vec::with_capacity(capacity);
+    joined.extend(ids.filter(|id| seen.insert(canonical(id))).take(MAX_IDS));
+    joined
 }
