@@ -26,3 +26,14 @@ fn the_first_voter_and_pending_picks_survive_hidden_results() {
         );
     }
 }
+
+#[test]
+fn exact_and_rounded_polls_keep_their_tie_rules() {
+    use telegram_poll_rules::{nice_percent, nice_percent_i64};
+    assert_eq!(nice_percent(&[1, 3], 4), [25, 75]);
+    assert_eq!(nice_percent(&[1, 1, 1], 3), [33, 33, 33]);
+    assert_eq!(nice_percent(&[1, 2], 3), [33, 67]);
+    assert_eq!(nice_percent(&[9, 8], 10), [90, 80]);
+    assert_eq!(nice_percent_i64(&[i64::MAX - 1, 1], i64::MAX), [100, 0]);
+    assert_eq!(nice_percent_i64(&[i64::MAX / 3; 3], i64::MAX), [33, 33, 33]);
+}

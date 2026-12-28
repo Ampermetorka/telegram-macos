@@ -7,16 +7,16 @@ pub fn nice_percent_i64(votes: &[i64], total: i64) -> Vec<i64> {
     }
     let total = i128::from(total);
     let mut left = 100i128;
-    let mut items = Vec::with_capacity(votes.len());
     for (&vote, percent) in votes.iter().zip(&mut result) {
-        let scaled = i128::from(vote) * 100;
-        let q = (scaled / total) as i64;
-        let r = scaled % total;
-        *percent = q;
-        left -= i128::from(q);
-        items.push((Reverse(r), q, items.len()));
+        *percent = (i128::from(vote) * 100 / total) as i64;
+        left -= i128::from(*percent);
     }
     if left > 0 && left <= votes.len() as i128 {
+        let mut items = Vec::with_capacity(votes.len());
+        for (index, (&vote, &percent)) in votes.iter().zip(&result).enumerate() {
+            let remainder = i128::from(vote) * 100 % total;
+            items.push((Reverse(remainder), percent, index));
+        }
         items.sort_unstable();
         for tied in items.chunk_by(|a, b| (a.0, a.1) == (b.0, b.1)) {
             if tied[0].0 == Reverse(0) {
