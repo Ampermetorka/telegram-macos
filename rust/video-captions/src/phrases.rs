@@ -28,6 +28,9 @@ enum Mark {
 }
 
 fn last_mark(text: &str) -> Mark {
+    if text.as_bytes().last().is_some_and(u8::is_ascii_alphanumeric) {
+        return Mark::None;
+    }
     let mut characters = text.chars().rev().peekable();
     while let Some(character) = characters.next() {
         let closing = "\"'”’»)]}」』）】〕〉\u{232a}》］｝".contains(character);
