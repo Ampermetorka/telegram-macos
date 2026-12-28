@@ -40,3 +40,16 @@ fn a_message_given_twice_or_answering_itself() {
     assert_eq!(tree.nodes[0], Node { message: 3, parent: None, depth: 0, replies: 2, children: vec![2, 1] });
     assert_eq!((tree.nodes.len(), tree.depth, tree.truncated), (3, 1, false));
 }
+
+#[test]
+fn only_admitted_levels_need_sorted_replies() {
+    let messages = [
+        answer("r", None, 0), answer("b", Some("r"), 3), answer("a", Some("r"), 3),
+        answer("a", Some("r"), 3), answer("c", Some("a"), 5), answer("z", Some("x"), 4),
+    ];
+    let tree = thread(&messages, "r", 1, 10).unwrap();
+    assert_eq!(tree.nodes[0].children, [2, 3, 1]);
+    assert_eq!(tree.nodes[1].replies, 1);
+    assert!(tree.nodes[1].children.is_empty());
+    assert!(tree.truncated);
+}
