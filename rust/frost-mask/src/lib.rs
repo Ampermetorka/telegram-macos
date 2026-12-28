@@ -13,6 +13,15 @@ pub fn mask(pixels: &[u8], width: usize, height: usize, row: usize, radius: f64)
         return Some(vec![0; size]);
     }
     let solid = levels();
+    if radius as usize == 0 {
+        let mut result = vec![0; size];
+        for (src, dst) in pixels.chunks_exact(row).zip(result.chunks_exact_mut(row)) {
+            for (pixel, output) in src[..line].as_chunks::<PIXEL>().0.iter().zip(dst.as_chunks_mut::<PIXEL>().0) {
+                output[ALPHA] = solid[usize::from(pixel[ALPHA])];
+            }
+        }
+        return Some(result);
+    }
     let alpha: Vec<u8> = pixels
         .chunks_exact(row)
         .flat_map(|pixels| pixels[..line].chunks_exact(PIXEL))
