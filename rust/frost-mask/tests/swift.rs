@@ -75,3 +75,17 @@ fn refuses_sizes_that_do_not_fit() {
     assert!(eroded(Vec::new(), 10, 10, 1.0).is_empty());
     assert!(eroded(vec![255; 3], 2, 2, 1.0).is_empty());
 }
+
+#[test]
+fn no_reach_keeps_the_threshold_and_clears_the_padding() {
+    let mut data = vec![211; 2 * 517];
+    let mut expected = vec![0; data.len()];
+    for i in 0..256 {
+        let at = i / 128 * 517 + i % 128 * 4 + 3;
+        data[at] = i as u8;
+        expected[at] = (((i as f64 / 255.0 - 0.12) * (8.0 / 0.88)).clamp(0.0, 1.0) * 255.0).round() as u8;
+    }
+    for radius in [-1.0, 0.0, 0.99] {
+        assert_eq!(mask(&data, 128, 2, 517, radius).unwrap(), expected);
+    }
+}
