@@ -109,3 +109,13 @@ fn compound_positions_and_unicode_digits_keep_swifts_order() {
         assert_eq!(format(source, &["A", "B", "C"]).text, expected, "{source}");
     }
 }
+
+#[test]
+fn multiple_ordered_values_use_the_last_arguments_and_utf16_positions() {
+    let result = format("x%@y%@z%@", &["unused", "😀", "", "猫"]);
+    assert_eq!(result.text, "x😀yz猫");
+    assert_eq!(result.inserted[0].utf16, 1..3);
+    assert_eq!(result.inserted[1].utf16, 4..4);
+    assert_eq!(result.inserted[2].utf16, 5..6);
+    assert_eq!(format("%1$@%1$@", &["a"]).text, "aa");
+}
