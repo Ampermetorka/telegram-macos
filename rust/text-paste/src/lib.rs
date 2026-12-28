@@ -57,6 +57,7 @@ pub fn paste<'a>(runs: &[Run<'a>]) -> PastedText<'a> {
         .peekable();
 
     let mut units = 0;
+    let mut measured = 0;
     let mut decoded = Vec::new();
     while let Some((run, mut bytes)) = spans.next() {
         attachments.extend(run.attachment);
@@ -66,6 +67,11 @@ pub fn paste<'a>(runs: &[Run<'a>]) -> PastedText<'a> {
                 bytes.end = next.end;
             }
         }
+        if run.link.is_none() && !run.monospaced && !run.bold && !run.italic && !run.strikethrough && !run.underline {
+            continue;
+        }
+        units += utf16_length(&text[measured..bytes.start]);
+        measured = bytes.end;
         let label = &text[bytes];
         let start = units;
         units += utf16_length(label);

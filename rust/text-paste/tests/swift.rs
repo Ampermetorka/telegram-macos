@@ -61,3 +61,17 @@ fn long_label_and_full_length_encoded_target() {
     assert_eq!(pasted.text, label.clone() + &rest);
     assert_eq!(pasted.styles, [(label.len()..400_000, Style::Italic)]);
 }
+
+#[test]
+fn plain_gaps_count_before_styles_and_keep_attachments_after_them() {
+    let pasted = paste(&[
+        Run { text: "\n😀", ..Default::default() },
+        Run { text: "я", bold: true, ..Default::default() },
+        Run { text: "e\u{301}", ..Default::default() },
+        Run { text: "x", underline: true, ..Default::default() },
+        Run { text: "tail\n", attachment: Some(9), ..Default::default() },
+    ]);
+    assert_eq!(pasted.text, "😀яe\u{301}xtail");
+    assert_eq!(pasted.styles, [(2..3, Style::Bold), (5..6, Style::Underline)]);
+    assert_eq!(pasted.attachments, [9]);
+}
