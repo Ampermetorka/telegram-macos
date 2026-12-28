@@ -66,6 +66,8 @@ impl<'a> Batch<'a> {
             return page;
         }
         let peers = search.peers.map(|ids| ids.iter().map(|id| normalized(id)).collect::<HashSet<_>>());
+        let mut last_peer = None;
+        let mut excluded = false;
         let mut newest = search.reference.unwrap_or(0);
         let mut counts = vec![0usize; terms.len()];
         let mut frequencies = vec![0usize; terms.len()];
@@ -78,7 +80,13 @@ impl<'a> Batch<'a> {
         for (index, message) in self.messages.iter().enumerate() {
             let text = self.body(message);
             if !search.dates.contains(&message.timestamp)
-                || peers.as_ref().is_some_and(|ids| !ids.contains(&normalized(message.peer)))
+                || peers.as_ref().is_some_and(|ids| {
+                    if last_peer != Some(message.peer) {
+                        excluded = !ids.contains(&normalized(message.peer));
+                        last_peer = Some(message.peer);
+                    }
+                    excluded
+                })
                 || !matches_filter(message, text, search.filter)
             {
                 continue;

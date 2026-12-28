@@ -202,3 +202,22 @@ fn ranked_pages_keep_input_order_when_normalized_ids_tie() {
         assert_eq!(page.next_offset, (end < messages.len()).then_some(end));
     }
 }
+
+#[test]
+fn chat_filters_refresh_on_each_peer_change() {
+    use telegram_message_search::{Batch, Message, Search};
+    let messages = ["é", "é", "x", "x", "e\u{301}", "x", "é"].map(|peer| Message {
+        text: 0..5,
+        peer,
+        ..Message::default()
+    });
+    let batch = Batch::new("hello", &messages).unwrap();
+    let mut query = Search { query: "hello", peers: Some(&["é"]), ..Search::default() };
+    let page = batch.search(&query);
+    assert_eq!(page.scanned, 4);
+    assert_eq!(page.hits.iter().map(|hit| hit.index).collect::<Vec<_>>(), [0, 1, 4, 6]);
+    query.peers = Some(&[]);
+    assert_eq!(batch.search(&query).scanned, 0);
+    query.peers = None;
+    assert_eq!(batch.search(&query).scanned, 7);
+}
