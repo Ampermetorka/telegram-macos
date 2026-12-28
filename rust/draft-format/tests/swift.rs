@@ -60,3 +60,18 @@ fn style_ranges_end_at_the_utf16_length_of_the_draft() {
         assert_eq!(result.text, text);
     }
 }
+
+#[test]
+fn clear_on_plain_text_preserves_the_unclamped_selection() {
+    use telegram_draft_format::{Command, Kind, Mark, format};
+    for selection in [-1..9, 0..0, 1..3] {
+        for kind in [None, Some(Kind::Bold)] {
+            let result = format("я😀", &[], selection.clone(), Command::Clear(kind));
+            assert_eq!(result.selection, selection);
+            assert_eq!(result.text, "я😀");
+            assert!(result.marks.is_empty());
+        }
+    }
+    let bold = Mark { kind: Kind::Bold, start: 0, end: 3, payload: 0 };
+    assert!(format("я😀", &[bold], 0..3, Command::Clear(None)).marks.is_empty());
+}
