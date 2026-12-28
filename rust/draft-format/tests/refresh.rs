@@ -51,3 +51,15 @@ fn overlapping_quotes_reach_past_a_long_run_of_line_breaks() {
     let result = refresh(&text, &spans("0 49999 0 0 50000 1"), &[], &[]).unwrap();
     assert_eq!(result.quotes, spans("0 50000 0"));
 }
+
+#[test]
+fn two_mentions_keep_only_the_first_copy_of_an_identity() {
+    use telegram_draft_format::refresh::{Span, refresh};
+    let first = Span { range: 0..3, identity: 0 };
+    for (gap, id, ranges) in [(",", 0, vec![0..3]), (",", 1, vec![0..3, 5..8]), (" ", 0, vec![0..8])] {
+        let text: Vec<_> = format!("Ann{gap} Bob").encode_utf16().collect();
+        let second = Span { range: 5..8, identity: id };
+        let r = refresh(&text, &[], &[first.clone(), second], &[3, 7]).unwrap();
+        assert_eq!(r.mentions.iter().map(|s| s.range.clone()).collect::<Vec<_>>(), ranges);
+    }
+}
