@@ -110,3 +110,17 @@ fn clipping_precedes_shifting_and_inheritance() {
     assert_eq!(got.marks, [Mark { start: 0, end: 1, ..link }]);
     assert_eq!(got.selection, 1..1);
 }
+
+#[test]
+fn appending_to_a_unicode_draft_inherits_the_final_style() {
+    use telegram_draft_edits::{Replacement, replace_selection};
+    let mark = Mark { kind: Kind::Bold, start: 0, end: 3, payload: 0 };
+    for range in [3..3, 99..100] {
+        let added = replace_selection("я😀", &[mark], range, "👍", Replacement::Characters);
+        assert_eq!(added.text, "я😀👍");
+        assert_eq!(added.selection, 5..5);
+        assert_eq!(added.marks, [Mark { end: 5, ..mark }]);
+    }
+    let middle = replace_selection("я😀x", &[], 1..3, "б", Replacement::Characters);
+    assert_eq!(middle.text, "ябx");
+}

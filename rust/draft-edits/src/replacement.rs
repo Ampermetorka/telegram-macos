@@ -22,6 +22,9 @@ fn insert_inherits(mark: Mark, range: &Range<isize>, starts: u16) -> bool {
 }
 
 fn splice(text: &str, len: usize, cut: Range<usize>, fragment: &str) -> String {
+    if cut.start == len {
+        return [text, fragment].concat();
+    }
     if len == text.len() {
         return [&text[..cut.start], fragment, &text[cut.end..]].concat();
     }
