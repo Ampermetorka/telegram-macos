@@ -127,19 +127,37 @@ impl Globs {
         if literal && !name.contains('*') && consider(name) {
             return result;
         }
+        let mut pattern = String::new();
+        let mut suffix = |start: usize| {
+            pattern.clear();
+            pattern.push('*');
+            pattern.push_str(&name[start..]);
+            consider(&pattern);
+        };
         let mut starts = Vec::new();
-        for (index, ch) in characters(name) {
-            if ch == "." {
-                consider(&format!("*{}", &name[index..]));
+        let plain = name.is_ascii() && !name.contains("\r\n");
+        if plain {
+            for (index, _) in name.match_indices('.') {
+                suffix(index);
             }
-            if literal && !self.lengths.is_empty() {
-                starts.push(index);
+        } else {
+            for (index, ch) in characters(name) {
+                if ch == "." {
+                    suffix(index);
+                }
+                if literal && !self.lengths.is_empty() {
+                    starts.push(index);
+                }
             }
         }
         if literal {
             for length in &self.lengths {
-                let start = starts.get(starts.len().saturating_sub(*length)).copied().unwrap_or(0);
-                consider(&format!("*{}", &name[start..]));
+                let start = if plain {
+                    name.len().saturating_sub(*length)
+                } else {
+                    starts.get(starts.len().saturating_sub(*length)).copied().unwrap_or(0)
+                };
+                suffix(start);
             }
         }
         result

@@ -87,3 +87,14 @@ fn names_in_capitals_are_found_in_ascii_and_beyond() {
     assert_eq!(database.mime_type("Отпуск.ПНГ"), Some("image/png"));
     assert_eq!(database.mime_type("Отпуск.tar.gz"), Some("application/x-compressed-tar"));
 }
+
+#[test]
+fn suffix_offsets_keep_character_boundaries_and_original_case() {
+    let rules = "50:text/plain:*.txt\n60:text/upper:*.TXT:cs\n70:text/backup:*~\n80:text/accent:*é\n";
+    let db = Database::load(&[Directory { globs: rules.as_bytes(), ..Default::default() }]).unwrap();
+    assert_eq!(db.mime_type("notes.one.TXT"), Some("text/upper"));
+    assert_eq!(db.mime_type("notes.one.Txt"), Some("text/plain"));
+    assert_eq!(db.mime_type("log.txt~"), Some("text/backup"));
+    assert_eq!(db.mime_type("résume\u{301}"), Some("text/accent"));
+    assert_eq!(db.mime_type("x\r\n.TXT"), Some("text/upper"));
+}
