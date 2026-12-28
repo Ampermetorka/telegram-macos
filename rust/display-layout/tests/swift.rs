@@ -27,3 +27,20 @@ fn a_list_it_does_not_answer_for_is_left_to_the_caller() {
     let layout = Layout::new(&[Monitor { bounds: far, ..monitor }]).expect("the largest monitor");
     assert!(layout.frame_of(far).is_some() && layout.location(i32::MIN, i32::MAX).is_some());
 }
+
+#[test]
+fn whole_and_partial_windows_keep_the_largest_intersection() {
+    use telegram_display_layout::{Layout, Monitor, Rect};
+    let monitor = |left: i32, id, scale| Monitor {
+        identifier: id,
+        bounds: Rect { left, top: 0, right: left + 100, bottom: 100 },
+        work_area: None, scale, refresh_rate: 60.0, is_primary: left == 0,
+    };
+    let layout = Layout::new(&[monitor(0, "A", 1.0), monitor(120, "B", 2.0)]).unwrap();
+    let screen = |left, right| layout.screen_of(Rect { left, top: 0, right, bottom: 50 });
+    assert_eq!(screen(0, 100), Some(0));
+    assert_eq!(screen(100, 120), None);
+    assert_eq!(screen(120, 200), Some(1));
+    assert_eq!(screen(75, 145), Some(0));
+    assert_eq!(screen(75, 146), Some(1));
+}
