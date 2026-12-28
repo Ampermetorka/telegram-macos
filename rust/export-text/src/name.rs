@@ -151,7 +151,9 @@ impl ExportName {
     pub fn fits_everywhere(&self) -> bool {
         let limit = LONGEST - LONGEST_NUMBER;
         let bytes = self.prefix.len() + self.name.len();
-        bytes as i64 <= limit && LengthUnit::DecomposedUtf16.length(&[&*self.prefix, &self.name].concat()) <= limit
+        bytes as i64 <= limit
+            && ((self.prefix.is_ascii() && self.name.is_ascii())
+                || LengthUnit::DecomposedUtf16.length(&[&*self.prefix, &self.name].concat()) <= limit)
     }
 
     pub fn component(&self, unit: LengthUnit, suffix: &str) -> String {

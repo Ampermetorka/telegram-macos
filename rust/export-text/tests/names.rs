@@ -132,3 +132,13 @@ fn no_name_leaves_its_folder() {
         }
     }
 }
+
+#[test]
+fn the_export_budget_includes_the_prefix_and_space_for_numbering() {
+    let limit = 255 - "_9223372036854775807".len();
+    for prefix in ["photo_", "e\u{301}_", "😀_"] {
+        let name = "a".repeat(limit - prefix.len() - 4);
+        assert!(ExportName::file(&name, prefix, "jpg").fits_everywhere());
+        assert!(!ExportName::file(&format!("{name}b"), prefix, "jpg").fits_everywhere());
+    }
+}
