@@ -107,3 +107,17 @@ fn an_unknown_name_gets_suggestions_and_other_text_is_refused() {
     );
     assert!(index.search(".navigate\0(", 1, 1).is_none());
 }
+
+#[test]
+fn limited_examples_keep_the_same_order_and_total_count() {
+    let shown: &[&[i64]] = &[&[0, 1, 0, 1], &[1, 2, 1, 1], &[2, 3, 2, 1], &[0, 4, 3, 1]];
+    let uses = [KeyUses { key: "Button", shown, more: &[1] }];
+    let file = File { screens: &["z", "b", "a"], line_lengths: &[20, 10, 10, 1], uses: &uses };
+    let index = Index::new(&[file]).unwrap();
+    for n in 0..=4 {
+        let result = index.search("Button", n, 2).unwrap();
+        let names: Vec<_> = result.examples.iter().map(|e| e.screen).collect();
+        assert_eq!(names, ["a", "b", "z"][..n.min(3)]);
+        assert_eq!(result.screen_count, 3);
+    }
+}
