@@ -1,11 +1,26 @@
 import json
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import fixtures
 
 
 class FixtureTests(unittest.TestCase):
+    def test_interrupted_media_index_is_rebuilt(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            index = folder / "stress-v2"
+            with patch.object(fixtures.shutil, "which", return_value=None):
+                for broken in (b'{"photo.jpg":', b'["photo.jpg"]', b'\xff'):
+                    index.write_bytes(broken)
+                    with self.assertRaisesRegex(ValueError, "Install ffmpeg"):
+                        fixtures.media(folder)
+                (folder / "photo.jpg").write_bytes(b"abc")
+                index.write_bytes(b'{"photo.jpg":3}')
+                fixtures.media(folder)
+
     def test_history(self):
         first = fixtures.history(300)
         self.assertEqual(first, fixtures.history(300))
